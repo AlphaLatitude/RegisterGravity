@@ -1,4 +1,5 @@
 import RegisterGravity.Capacity
+import RegisterGravity.Strings
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fintype.Sigma
@@ -20,9 +21,10 @@ import Mathlib.Algebra.BigOperators.Intervals
 Formal counterpart of the sentences of Sec. IV.A on what the register holds for a state of
 several qubits, and of the overlap bound above the ceiling.
 
-A joint measurement is one measurement, so its possible outcomes are the positions, the same on
-every string of the qubits it measures, and the outcome at a position is the bits there
-(Postulate 1, Sec. IV.A).  A *pairing* is a function `e` from the positions, the cells of the type
+Sec. IV.A: "A joint measurement is one measurement, so its possible outcomes are the `L` positions,
+the same on every string of the qubits it measures: the `L` cells, read at one tick (Postulate 1).
+The outcome at a position is the bits there."  Which pairing the register holds, "the postulates
+do not say which pairing".  A *pairing* is a function `e` from the positions, the cells of the type
 `Cell`, to the joint outcomes: `e x` is the joint outcome at the position `x`.  Each position is
 one possible outcome among the ring's (`Sources.P1.ring_bits_alike`), and the probability of a set
 of outcomes is the sum of theirs, so the probability of a joint outcome is the share of the
@@ -53,9 +55,9 @@ takes it as a premise.
   `(1,1)` within one cell of the product of their fractions, `1/L` in frequency, and exactly
   where `L` divides `m₁m₂` ("held with its strings exact and its pairing approximate").  A
   pairing of two strings is a one-to-one map `π` of the positions: the cell `x` of the first is
-  read with the cell `π x` of the second.  Each string is a fixed set of cells, so it keeps its
-  bits where they are, its fraction and its cyclic position, in every pairing; the map `π` alone
-  varies.
+  read with the cell `π x` of the second.  In a pairing the strings are read in step at one tick:
+  each string is the set of the cells where it reads `1` at that tick, with its fraction, and the
+  map `π` alone varies from pairing to pairing.
 * `pairing_not_fixed`: the strings do not fix the pairing: two strings, each in a superposition,
   have two pairings that show the outcome `(1,1)` at different numbers of positions ("the
   postulates do not say which pairing").
@@ -68,14 +70,20 @@ takes it as a premise.
   of the frequencies of its bits on its blocks".
 * `BlockPhase`, `block_resolution`: a block of `r` cells holds a conditional probability that
   is a multiple of `1/r` and a phase that is one of `r` cyclic positions (Secs. IV.A and V).
+* `ceiling_resolved`: where every block can show the fraction `1/r`, `2^(N−1) r ≤ L` (Sec. V).
 * `sample_outcomes_le`: a sample of `n` shots shows at most `n` outcomes.
 * `overlap_le`: a state that gives the outcomes outside a set the probability zero overlaps
   another state by at most the probability that the other gives the outcomes of the set
   (Sec. IV.A: "its overlap with the random state is at most the probability that the random state
   gives the outcomes that remain").  `Main.overlap_bound` states it for what the register holds.
+* `lightest_le`, `sum_le_sub_lightest`, `lightest_sum_eq`, `exists_lightest`: the lightest
+  outcomes carry the least, a set carries at most the total less what a set of lightest
+  outcomes carries, two sets of lightest outcomes of one size carry one weight, and there is
+  such a set of every size (Sec. IV.A and Appendix A: "the lightest fraction `f` of the
+  outcomes").  `Main.overlap_lightest` bounds the overlap so.
 
 As in `Capacity.lean`, the bit `true` is the outcome `1` and `false` the outcome `−1`, and a string
-is given by its bits, or by the set of its cells that read `1`.
+at one tick is given by its bits, or by the set of its cells that read `1` at that tick.
 -/
 
 open Finset
@@ -317,8 +325,8 @@ lemma exists_pairing_with_count [DecidableEq Cell] (A B : Finset Cell) (k : ℕ)
   rw [hint, hC]
 
 /-- **Strings exact, pairing approximate** (Sec. IV.A: "Postulate 1 fixes each string exactly, its
-fraction and position, and the pairing only up to its `L` positions; such a state is held with
-its strings exact and its pairing approximate").  `A` and `B` are the cells where two strings read
+fraction and position, and the pairing only up to its `L` positions; such a state is held with its
+strings exact and its pairing approximate").  `A` and `B` are the cells where two strings read
 `1`, each string fixed, with the fractions `m₁/L` and `m₂/L`.  There is a pairing `π` of their
 positions in which the positions that show the outcome `(1,1)` number `m₁m₂/L` rounded down.
 Their share lies within `1/L`, one cell, of the product of the fractions, and it is the product
@@ -387,11 +395,12 @@ theorem pairing_within_one_cell [DecidableEq Cell] (A B : Finset Cell)
     field_simp
 
 /-- **The strings do not fix the pairing** (Sec. IV.A: "Postulate 1 fixes each string exactly,
-its fraction and position, and the pairing only up to its `L` positions", and "the postulates do
-not say which pairing").  Two strings, each in a superposition, `0 < m₁, m₂ < L`, are the fixed
-sets `A` and `B` of the cells where they read `1`: each keeps its bits where they are, so its
-fraction and its cyclic position.  They have two pairings that show the outcome `(1,1)` at
-different numbers of positions. -/
+its fraction and position, and the pairing only up to its `L` positions", and "the postulates do not
+say which pairing").  Two
+strings, each in a superposition, `0 < m₁, m₂ < L`, read in step at
+one tick, are the sets `A` and `B` of the cells where they read `1` at that tick, with their
+fractions.  They have two pairings that show the outcome `(1,1)` at different numbers of
+positions. -/
 theorem pairing_not_fixed [DecidableEq Cell] (A B : Finset Cell) (hA0 : 0 < A.card)
     (hB0 : 0 < B.card) (hA : A.card < Fintype.card Cell) (hB : B.card < Fintype.card Cell) :
     ∃ π π' : Equiv.Perm Cell,
@@ -416,7 +425,9 @@ something definite in kind: `N` exact strings read in step, in some pairing, wit
 block").  Whatever the bits of the `N` strings, the pairing that they make shows every joint
 outcome with a frequency that is a multiple of `1/L`, the frequencies sum to one, and the
 frequency of the outcome `1` on the string `i` is that string's own fraction of 1s, so every
-string is exact in every pairing.  The phase on each block is one of the block's cyclic
+string is exact in every pairing.  The first part holds by the definition of a frequency, a
+number of positions over the number of the cells (`freq`); the second and third are counts.  The
+phase on each block is one of the block's cyclic
 positions (`BlockPhase`); `state_of_strings` gives the state from the frequencies and the blocks'
 phases. -/
 theorem strings_in_step {N : ℕ} (bits : Fin N → Cell → Bool) (hL : 0 < Fintype.card Cell) :
@@ -554,6 +565,46 @@ theorem block_resolution {Cell : Type*} (b : Cell → Bool) (B : Finset Cell) :
       Fintype.card (BlockPhase B) = B.card :=
   ⟨⟨_, card_filter_le _ _, rfl⟩, Fintype.card_fin _⟩
 
+/-- **The ceiling for blocks resolved to one part in `r`** (Sec. V: "A block of `r` cells resolves
+the last qubit's conditional probability and phase to one part in `r`.  A random state whose
+conditional probabilities and phases are resolved that finely needs `2^{N−1}r ≤ L`").  `e` pairs
+each cell of the last string with one of the `2^{N−1}` joint outcomes of the other qubits, and
+`s` labels the outcomes injectively.  Where each joint outcome's block can show the fraction
+`1/r`, some bits on it having that fraction of 1s, the string of `L` cells gives
+`2^{N−1}r ≤ L`.  A block that can show one part in `r` has a multiple of `r` cells: its fraction
+is `m/|B| = 1/r`, so `|B| = mr` with `m ≥ 1`.  So each block has at least `r` cells, and
+`Capacity.ceiling_soft` gives the count; at `r = 0` the count is `0 ≤ L`.  The statement takes
+the resolution of the conditional probability; it does not state that of the phase, the `r`
+cyclic positions of a block of `r` cells, which `block_resolution` counts.  It takes no
+premise. -/
+theorem ceiling_resolved {Cell : Type*} [Fintype Cell] {S : Type*} [DecidableEq S] (N L r : ℕ)
+    (hL : Fintype.card Cell = L) (e : Cell → Fin (2 ^ (N - 1))) (s : Fin (2 ^ (N - 1)) → S)
+    (hs : Function.Injective s)
+    (hr : ∀ k, ∃ b : Cell → Bool, Capacity.frac b (Capacity.block e s (s k)) = 1 / r) :
+    2 ^ (N - 1) * r ≤ L := by
+  rcases Nat.eq_zero_or_pos r with h0 | hpos
+  · simp [h0]
+  refine Capacity.ceiling_soft N L r hL e s hs fun k => ?_
+  obtain ⟨b, hb⟩ := hr k
+  set B := Capacity.block e s (s k)
+  set m := (B.filter (fun x => b x = true)).card
+  have hb' : (m : ℝ) / B.card = 1 / r := hb
+  have hrR : (0 : ℝ) < r := by exact_mod_cast hpos
+  have hBpos : 0 < B.card := by
+    rcases Nat.eq_zero_or_pos B.card with hB | hB
+    · rw [hB] at hb'; simp at hb'; exact absurd hb' hrR.ne
+    · exact hB
+  have hBR : (0 : ℝ) < B.card := by exact_mod_cast hBpos
+  have hmr : (m : ℝ) * r = B.card := by field_simp at hb'; linarith
+  have hm : 1 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with h | h
+    · rw [h] at hmr; simp at hmr; linarith
+    · exact h
+  have : (r : ℝ) ≤ B.card := by
+    rw [← hmr]; have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    nlinarith
+  exact_mod_cast this
+
 /-- the reading that agrees with `σ` on the strings before the `i`-th and reads `1` from it on -/
 def before {N : ℕ} (i : ℕ) (σ : Fin N → Bool) : Fin N → Bool :=
   fun j => if j.val < i then σ j else true
@@ -672,6 +723,106 @@ theorem overlap_le {K : Type*} [Fintype K] [DecidableEq K] (φ ψ : K → ℂ) (
     _ ≤ (∑ k ∈ S, ‖ψ k‖ ^ 2) * ∑ k ∈ S, ‖φ k‖ ^ 2 := h2
     _ ≤ (∑ k ∈ S, ‖ψ k‖ ^ 2) * 1 := mul_le_mul_of_nonneg_left h3 h4
     _ = ∑ k ∈ S, ‖ψ k‖ ^ 2 := mul_one _
+
+/-- **The lightest outcomes carry the least** (Sec. IV.A and Appendix A: "the lightest fraction
+`f` of the outcomes").  For weights `p ω ≥ 0` and a set `T` of lightest outcomes, every weight in
+`T` at most every weight outside it, any set `A` with at least as many elements as `T` carries
+at least what `T` carries.  The proof sets the part of `T` outside `A` against the part of `A`
+outside `T`, which has at least as many elements, each at least as heavy as the heaviest element
+of the first part.  It is a count on a finite type and takes no premise; `sum_le_sub_lightest`
+applies it to the complement of a set. -/
+theorem lightest_le {Ω : Type*} [DecidableEq Ω] (p : Ω → ℝ) (hp : ∀ ω, 0 ≤ p ω)
+    (T A : Finset Ω) (hT : ∀ ω ∈ T, ∀ ω' ∉ T, p ω ≤ p ω') (hA : T.card ≤ A.card) :
+    ∑ ω ∈ T, p ω ≤ ∑ ω ∈ A, p ω := by
+  rw [← sum_inter_add_sum_sdiff T A, ← sum_inter_add_sum_sdiff A T, inter_comm A T]
+  have hc1 := card_sdiff_add_card_inter T A
+  have hc2 := card_sdiff_add_card_inter A T
+  rw [inter_comm A T] at hc2
+  have hcd : (T \ A).card ≤ (A \ T).card := by omega
+  gcongr ?_ + ?_
+  · exact le_rfl
+  rcases (T \ A).eq_empty_or_nonempty with he | hne
+  · rw [he, sum_empty]
+    exact sum_nonneg fun ω _ => hp ω
+  · obtain ⟨z, hz, hmax⟩ := exists_max_image (T \ A) p hne
+    have h1 : ∑ ω ∈ T \ A, p ω ≤ (T \ A).card • p z := sum_le_card_nsmul _ _ _ hmax
+    have h2 : (A \ T).card • p z ≤ ∑ ω ∈ A \ T, p ω := by
+      apply card_nsmul_le_sum
+      intro y hy
+      exact hT z (mem_sdiff.1 hz).1 y (mem_sdiff.1 hy).2
+    have h3 : (T \ A).card • p z ≤ (A \ T).card • p z := by
+      rw [nsmul_eq_mul, nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcd) (hp z)
+    linarith
+
+/-- **What a set of outcomes carries, the lightest left out** (Sec. IV.A and Appendix A).  For
+weights `p ω ≥ 0` on a finite type, a set `T` of lightest outcomes and a set `S` with
+`|S| + |T| ≤ |Ω|`, the set `S` carries at most the total less what `T` carries:
+`∑_S p ≤ ∑_Ω p − ∑_T p`.  The complement of `S` has at least as many elements as `T`
+(`lightest_le`).  It is a count on a finite type and takes no premise; `Main.overlap_lightest`
+applies it to the outcomes that remain in what the register holds. -/
+theorem sum_le_sub_lightest {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (p : Ω → ℝ)
+    (hp : ∀ ω, 0 ≤ p ω) (S T : Finset Ω) (hT : ∀ ω ∈ T, ∀ ω' ∉ T, p ω ≤ p ω')
+    (hcard : S.card + T.card ≤ Fintype.card Ω) :
+    ∑ ω ∈ S, p ω ≤ ∑ ω, p ω - ∑ ω ∈ T, p ω := by
+  have hA : T.card ≤ Sᶜ.card := by rw [card_compl]; omega
+  have h := lightest_le p hp T Sᶜ hT hA
+  have hs := sum_add_sum_compl S p
+  linarith
+
+/-- **Two sets of lightest outcomes of one size carry the same weight** (Sec. IV.A and
+Appendix A: "the lightest fraction `f` of the outcomes carries the probability").  For weights
+`p ω` and two sets `T` and `T'` of lightest outcomes, each weight in either at most each weight
+outside it, with `|T| = |T'|`, the two carry the same total.  The part of `T` outside `T'` and
+the part of `T'` outside `T` have as many elements, and each weight of either is at most each
+weight of the other, so all of them are one weight.  Where the weights are not negative it is
+also `lightest_le` applied twice, once each way; the proof needs no sign.  So what "the
+lightest `m` outcomes" carry does not depend on which of them are taken where weights tie.  It
+is a count on a finite type and takes no premise. -/
+theorem lightest_sum_eq {Ω : Type*} [DecidableEq Ω] (p : Ω → ℝ) (T T' : Finset Ω)
+    (hT : ∀ ω ∈ T, ∀ ω' ∉ T, p ω ≤ p ω') (hT' : ∀ ω ∈ T', ∀ ω' ∉ T', p ω ≤ p ω')
+    (hcard : T.card = T'.card) :
+    ∑ ω ∈ T, p ω = ∑ ω ∈ T', p ω := by
+  rw [← sum_inter_add_sum_sdiff T T', ← sum_inter_add_sum_sdiff T' T, inter_comm T' T]
+  have hc1 := card_sdiff_add_card_inter T T'
+  have hc2 := card_sdiff_add_card_inter T' T
+  rw [inter_comm T' T] at hc2
+  have hcd : (T \ T').card = (T' \ T).card := by omega
+  congr 1
+  rcases (T \ T').eq_empty_or_nonempty with he | ⟨z, hz⟩
+  · rw [he, card_empty] at hcd
+    rw [he, card_eq_zero.1 hcd.symm]
+  · have key : ∀ a ∈ T \ T', ∀ y ∈ T' \ T, p a = p y := fun a ha y hy =>
+      le_antisymm (hT a (mem_sdiff.1 ha).1 y (mem_sdiff.1 hy).2)
+        (hT' y (mem_sdiff.1 hy).1 a (mem_sdiff.1 ha).2)
+    obtain ⟨y, hy⟩ : (T' \ T).Nonempty := card_pos.1 (hcd ▸ card_pos.2 ⟨z, hz⟩)
+    rw [sum_congr rfl (fun a ha => key a ha y hy),
+      sum_congr rfl (fun b hb => (key z hz b hb).symm.trans (key z hz y hy)), sum_const,
+      sum_const, hcd]
+
+/-- **There is a set of lightest outcomes of every size** (Sec. IV.A and Appendix A: "the lightest
+fraction `f` of the outcomes").  For weights `p ω` on a finite type and any `m` up to the number
+of outcomes, some set `Q` of `m` outcomes has every weight in it at most every weight outside it.
+A set of `m` outcomes of least total weight is one: were a weight in it larger than one outside
+it, exchanging the two would lower the total.  It is a count on a finite type and takes no
+premise; `Main.overlap_lightest` takes such a set. -/
+theorem exists_lightest {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (p : Ω → ℝ) (m : ℕ)
+    (hm : m ≤ Fintype.card Ω) :
+    ∃ Q : Finset Ω, Q.card = m ∧ ∀ ω ∈ Q, ∀ ω' ∉ Q, p ω ≤ p ω' := by
+  obtain ⟨Q, hQ, hmin⟩ := (univ.powersetCard m).exists_min_image (fun A => ∑ ω ∈ A, p ω)
+    (powersetCard_nonempty.2 (by rw [card_univ]; exact hm))
+  rw [mem_powersetCard] at hQ
+  refine ⟨Q, hQ.2, fun ω hω ω' hω' => ?_⟩
+  by_contra hlt
+  push Not at hlt
+  have hω'' : ω' ∉ Q.erase ω := fun h => hω' (mem_of_mem_erase h)
+  have hpos : 0 < Q.card := card_pos.2 ⟨ω, hω⟩
+  have hA : insert ω' (Q.erase ω) ∈ univ.powersetCard m := by
+    rw [mem_powersetCard, card_insert_of_notMem hω'', card_erase_of_mem hω]
+    exact ⟨subset_univ _, by omega⟩
+  have h := hmin _ hA
+  rw [sum_insert hω'', sum_erase_eq_sub hω] at h
+  linarith
 
 end Pairing
 end Register

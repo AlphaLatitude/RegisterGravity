@@ -10,10 +10,12 @@ import Mathlib.Tactic.Positivity
 /-!
 # Distances in the register: the ring-distance count (Sec. IV.C)
 
-Formal counterpart of the paragraph of Sec. IV.C on distances from the body's cell.  The largest
-rings carry their cyclic order: each ring's cells sit at the positions `0, …, L − 1` of `ZMod L`,
-one step per cell (Postulate 1: the shift is a translation along the ring by one cell per tick),
-and the opposite of a cell lies halfway around, `L/2` steps on (Postulate 2).  Postulate 2
+Formal counterpart of the paragraph of Sec. IV.C on distances from the body's cell.  Sec. II
+defines a ring as a closed line with its cells as places on it, so the cells of a ring follow one
+another in an order.  The structure `Positions` carries that order as a numbering: each ring's
+cells sit at the positions `0, …, L − 1` of `ZMod L`, the cell numbered `z + 1` following the cell
+numbered `z`, and the opposite of a cell lies halfway around, `L/2` steps on (Postulate 2). 
+Postulate 2
 then gives every cell not opposite the body's cell `B` a distance from it: the number of steps
 between them, the shorter way around, along the one largest ring through both.
 
@@ -32,9 +34,8 @@ What is proved, for `L ≥ 4`:
 The horizon's distance `L/4` is the quarter lap of `Reg.quarter_lap`: the de Sitter solution puts
 the horizon at the proper distance `πR_Λ/2 = Lℓ_c/4` (`Reg.proper_distance`), and with the
 count's horizon taken to be the solution's (`hx`), `Main.horizon_quarter` derives the count's `L/4`
-from it.  The positions
-also give the paper's reason that `L` is even, the opposite lying halfway around
-(`even_of_halfway`).
+from it.  The positions also give the paper's reason that `L` is even, the opposite lying halfway
+around (`even_of_halfway`); `Main.register_even` proves the same from the clauses on incidence.
 -/
 
 open Finset
@@ -66,10 +67,19 @@ lemma exists_loop_through (hL : 4 ≤ L) (B X : H.Cell) : ∃ l, B ∈ H.cells l
       exact ⟨l, hBl, H.opp_mem l B hBl⟩
     · exact H.exists_loop B X h1 h2
 
-/-- **The cyclic order of the largest rings.**  Each ring's cells carry positions in `ZMod L`,
-distinct on the ring (Postulate 1: the shift is a translation along the ring by one cell per
-tick), and the opposite of a cell lies `L/2` steps on (Postulate 2: the same cell halfway around
-every largest ring through it). -/
+/-- **The order of the cells of the largest rings, as a numbering.**  Sec. II defines a ring as a
+closed line with its cells as places on it, so the cells of a ring follow one another in an
+order.  The clauses on incidence, which `Horizon` carries, do not hold that order, and this
+structure carries it as a numbering: each ring's cells carry numbers in `ZMod L`, distinct on the
+ring (`pos_inj`), the cell numbered `z + 1` following the cell numbered `z`, and the opposite of a
+cell lies `L/2` on (`pos_opp`; Postulate 2: the same cell halfway around every largest ring
+through it).  The numbering is the order: no field ties it to an order given otherwise, and two
+numberings of one `Horizon` can order a ring's cells differently.  A result that takes
+`Positions` holds for every such numbering.  No law fixes where a ring's numbering starts
+(`Main.no_count_from_cell`); starting it elsewhere gives another numbering, with the same order,
+and changes a difference of own counts by a constant (`Main.numbering_start`); and in every
+numbering the shift leaves that difference as it is.  The structure carries no shift: the shift of
+a string's bits is the premise `Sources.P1.shift`. -/
 structure Positions (H : Horizon L) where
   /-- the position of a cell on a largest ring through it -/
   pos : H.Loop → H.Cell → ZMod L
@@ -102,9 +112,15 @@ lemma val_half (hL : 4 ≤ L) : ((L / 2 : ℕ) : ZMod L).val = L / 2 :=
   ZMod.val_cast_of_lt (by omega)
 
 include P in
-/-- **`L` is even** (Sec. II): an opposite lies halfway around a ring of `L` cells.  The opposite
-of a cell lies `L/2` steps on, and the opposite of the opposite is the cell itself, so `2(L/2)`
-steps bring a cell back to itself, which for `L ≥ 2` needs `2(L/2) = L`. -/
+/-- **`L` is even** (Sec. II): "An opposite lies halfway around a ring of `L` cells, so `L` is
+even."  This is the paper's argument, proved where it stands.  It takes a numbering `P` of the
+structure `Positions`, whose field `pos_opp` is Postulate 2's "the same cell halfway around every
+largest ring through it", a ring `l` with a cell `x`, and `2 ≤ L`.  Every `Horizon` has such a
+ring and meets the bound: it has a largest ring (`exists_ring`) of `L` cells (`card_cells`), and
+`4 ≤ L` (`Horizon.four_le`).  The opposite of a cell lies `L/2` steps on, and the opposite of the
+opposite is the cell itself, so `2(L/2)` steps bring a cell back to itself, which for `L ≥ 2`
+needs `2(L/2) = L`.  The result `Main.register_even` proves the same conclusion from the clauses
+on incidence alone (`Horizon.even_L`) and takes no numbering. -/
 theorem even_of_halfway (hL : 2 ≤ L) (l : H.Loop) (x : H.Cell) (hx : x ∈ H.cells l) :
     Even L := by
   have h1 := P.pos_opp l (H.opp x) (H.opp_mem l x hx)

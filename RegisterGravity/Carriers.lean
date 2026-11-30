@@ -103,8 +103,8 @@ those names.
   `sin Δ − ε sin φ` across it (`Law.tick_components`, `Law.tick_turn`, `Law.tick_polar`).  The
   tick keeps the phase `φ` exactly when the component across vanishes and the component along
   is positive (`Law.keepsPhaseAt`, `Law.keepsPhaseAt_iff`, `Law.keepsPhase_iff_kept`).  Where
-  `ε < |sin Δ|` the component across has the sign of `sin Δ` at every phase, so the phase moves
-  in one sense at every tick (`Law.phase_slips`).  Where `|sin Δ| < ε` and `cos Δ > 0` the kept
+  `ε < |sin Δ|` the component across has the sign of `sin Δ` at every phase, so the phase moves one
+  way at every tick (`Law.phase_slips`).  Where `|sin Δ| < ε` and `cos Δ > 0` the kept
   phases are `φ₀ = arcsin(sin Δ/ε)` and `π − φ₀` up to whole turns (`Law.kept_phases`), and from
   every other phase the phase moves toward `φ₀` and away from `π − φ₀` (`Law.phase_drawn`).  The
   phase after the tick, taken nearest to the phase before (`Law.tickPhase`), does not pass `φ₀`
@@ -116,11 +116,13 @@ those names.
   `Reg.threshold_from_spread`), the fraction of carriers is `b = 1 − e^{−√f}`,
   and `a = g_N/(1 − e^{−√(g_N/a₀)})`.
 * `Reg.law_scale_mean`: a threshold of mean `μ` would give the scale `μ²a₀`.
-* `Reg.a0_depends_on_product` and `Reg.Lambda_from_a0`: only the product `Lℓ_c` enters `a₀`, and
-  with `Λ = 3/R_Λ²` the scale gives `Λ = 12(ln 2)²a₀²/((1 − ln 2)²c⁴)` (Secs. IV.C and V).
+* `Reg.a0_depends_on_product`, `Reg.L_from_a0` and `Reg.Lambda_from_a0`: only the product `Lℓ_c`
+  enters `a₀`, solved for `L` it gives `L = (1 − ln 2)πc²/(ln 2 · a₀ℓ_c)`, and with `Λ = 3/R_Λ²`
+  the scale gives `Λ = 12(ln 2)²a₀²/((1 − ln 2)²c⁴)` (Secs. IV.C and V).
 * `Law.classical_limit`: a classical share, the probability `b = f/(1 + f)` of the body's bits
-  in place of the amplitude, would give `a = g_N + a₀`, which tends to `a₀` far from the body,
-  and rotation speeds rising as `√r` there; flat rotation curves therefore support Postulate 1.
+  in place of the amplitude, would give `a = g_N + a₀`, which tends to `a₀` far from the body
+  (`Main.classical_share_far`), and rotation speeds rising as `√r` there; flat rotation curves
+  therefore support Postulate 1.
 * `Reg.scale_over_time`: with Jacobson's `G`, `a₀` is a fixed fraction of the Planck acceleration
   `√(c⁷/ℏG)`; the same formula with another `G'` gives twice the scale only if `G' = G/4`.
 * `Law.near_limit`, `Law.deep_limit` and `Law.tully_fisher`, Eqs. (deep) and (btfr): near the
@@ -474,7 +476,8 @@ since `(√f_o − h)² ≤ f_o − h²`.  The seventh part: where the share is 
 where the share is a whole number of bits, `k(E + u_o) = nE`, the two are equal.  The ninth
 part: where the share is below one bit, `nE < E + u_o`, it fills no bit and `h = 0`, so there
 the step puts `√f_o` for the amplitude zero.  `Main.share_leading_order` takes these bounds with
-the string's own matter `u_o = u − Mc²/R_hor` and adds what the neglect of the body's part of
+the string's own matter `u_o = u − Mc²/R`, with `R = L²/4 − L/2 + 1` the register's number of
+largest rings, and adds what the neglect of the body's part of
 `u` changes.
 Sec. IV.C: the body's share fills the fraction `E/(E+u)` of the string's bits "to within one
 bit".  Data availability: "The three steps at leading order, the count's density, the share's amplitude,
@@ -725,7 +728,7 @@ of a body's share (`Sources.P1.carriers_hold_phase`, `Sources.P1.share_in_parts`
 condition is the same at `Δ` and at `Δ + 2π`, a whole turn being no turn
 (`keepsPhase_add_turns`).  For `0 < ε < 1` it holds exactly when `Δ` lies within `arcsin ε` of a
 whole number of turns (`steady_phase_all_turns`, `steady_phase_iff_turns`).  The condition is the
-same at `Δ` and at `−Δ` (`keepsPhase_neg`), so it does not depend on the sense of the turn. -/
+same at `Δ` and at `−Δ` (`keepsPhase_neg`), so it does not depend on which way the turn goes. -/
 def keepsPhase (Δ ε : ℝ) : Prop :=
   ∃ φ r : ℝ, 0 < r ∧ Real.cos (φ + Δ) + ε = r * Real.cos φ ∧ Real.sin (φ + Δ) = r * Real.sin φ
 
@@ -2025,13 +2028,20 @@ theorem keepsPhase_iff_kept (Δ ε : ℝ) (hε : 0 < ε) (hε1 : ε < 1) :
   rw [← steady_phase_all_turns Δ ε hε hε1, h1]
   exact exists_congr fun φ => (keepsPhaseAt_iff Δ ε φ).symm
 
-/-- **Where the added amplitude is smaller than the size of the sine of the turn, the phase moves in one sense at every tick** (Sec. IV.C).  Let the
+/-- **Where the added amplitude is smaller than the size of the sine of the turn, the phase moves
+one way at every tick** (Sec. IV.C).  Let the
 added amplitude be smaller than the size of the sine of the turn, `0 < ε < |sin Δ|`, and let `φ` be any
 phase.  The first and second parts: the component of the new state across the old direction,
 `sin Δ − ε sin φ`, is not zero and has the sign of `sin Δ`.  The third part: the tick does not
 keep the phase `φ`.  The fourth part: for every amplitude `r > 0` and phase `ψ` of the new
-state, `sin(ψ − φ)` has the sign of `sin Δ` (`tick_turn`).  So the phase moves in the same sense
-at every tick, whatever the phase is.  The turns within `arcsin ε` of an odd number of half turns, where `|sin Δ| ≤ ε` and `cos Δ < 0`, are outside the range of `steady_phase_all_turns` and not under this statement: there the tick keeps no phase either (`keepsPhase_iff_kept`), and no statement gives the sense in which the phase moves.  Of the sentence of Sec. IV.C quoted below, the files prove that the tick keeps no phase at any turn outside the range (`keepsPhase_iff_kept`), and that the phase moves in the same sense at every tick where `ε < |sin Δ|`.  `Main.phase_under_tick` states it for a string of the
+state, `sin(ψ − φ)` has the sign of `sin Δ` (`tick_turn`).  So the phase moves the same way
+at every tick, whatever the phase is.  The turns within `arcsin ε` of an odd number of half turns,
+where `|sin Δ| ≤ ε` and `cos Δ < 0`, are outside the range of `steady_phase_all_turns` and not under
+this statement: there the tick keeps no phase either (`keepsPhase_iff_kept`), and no statement gives
+the way in which the phase moves.  Of the sentence of Sec. IV.C quoted below, the files prove that
+the tick keeps no phase at any turn outside the range (`keepsPhase_iff_kept`), and that the phase
+moves the same way at every tick where `ε < |sin Δ|`.  `Main.phase_under_tick` states it for a
+string of the
 register, with `Δ = Et_c/ℏ` and `ε = h/L` (`Reg.phase_under_tick`).
 Sec. IV.C: "Where the slip per tick is larger, the global phase slips at every tick and the string takes
 no phase from the body." -/
@@ -2529,7 +2539,7 @@ theorem tick_contracts (Δ ε φ₀ : ℝ) (hε : 0 < ε) (hε1 : ε < 1) (hin :
 /-- **The body's change drops out of the tick** (Sec. IV.C).  A string's global phase `φ` is
 changed in a tick by `Δs + Δb`, the body's phase `θ` by `Δb`, and the tick adds to the string the
 amplitude `ε` at the body's phase after the tick, `θ + Δb`.  `Δb` is the change of the body's
-phase in the tick, of any size and either sense.  The new state
+phase in the tick, of any size and either way.  The new state
 of the string has the amplitude `r` and the phase `ψ` exactly when the same state, turned back by
 `θ + Δb`, has the amplitude `r` and the phase `ψ − (θ + Δb)`: then the phase against the body,
 `φ − θ`, is changed by `Δs` alone, and the amplitude `ε` is added at the phase zero, as in
@@ -2567,7 +2577,7 @@ body moves by `Δs` per tick, `(φ + (Δs + Δb)) − (θ + Δb) = (φ − θ) +
 new phase being `φ + Δb` with a positive amplitude `r`, exactly when the tick of `keepsPhaseAt`
 with the turn `Δs` and the amplitude `ε` keeps the phase `φ − θ`.  The third part: some phase
 against the body is kept exactly when `keepsPhase Δs ε`.  The three hold for every `θ` and
-every change `Δb` of the body's phase in the tick, of any size and either sense: `Δb` does not
+every change `Δb` of the body's phase in the tick, of any size and either way: `Δb` does not
 enter.
 Sec. IV.C: "The body's energy on the string changes the string's phase and the body's together,
 so the two part only by what the rest of the string's energy `E_s` does: `E_st_c/ℏ` per tick,
@@ -2604,7 +2614,7 @@ theorem kept_against_body (θ Δs Δb ε : ℝ) :
 
 /-- **The tick keeps the string's phase against the body's** (Sec. IV.C).  `Δ` is the whole
 change of the string's phase in the tick, `Δb` the change of the body's phase in the same tick,
-of any size and either sense, `θ` the body's phase and `ε` the amplitude
+of any size and either way, `θ` the body's phase and `ε` the amplitude
 of the body's share that one tick adds, at the body's phase after the tick.  The condition is
 that for some phase `φ` of the string the tick leaves the phase against the body unchanged: the
 string's state of unit amplitude and phase `φ`, turned by `Δ` and with the amplitude `ε` added
@@ -2620,7 +2630,7 @@ def keepsAgainstBody (Δ Δb ε θ : ℝ) : Prop :=
 every `Δs`, `Δb`, `ε` and `θ`, the tick with the string's whole change `Δs + Δb` and the body's
 change `Δb` keeps the string's phase against the body's (`keepsAgainstBody`) exactly when
 `keepsPhase Δs ε` holds: the third part of `kept_against_body`.  The body's change `Δb`, of any
-size and either sense, and the body's phase `θ` do not enter.
+size and either way, and the body's phase `θ` do not enter.
 Sec. IV.C: "Whether the string keeps the body's phase depends on how its own global phase moves
 against the body's."  "The body's energy on the string changes the string's phase and the body's
 together, so the two part only by what the rest of the string's energy `E_s` does: `E_st_c/ℏ`
@@ -2643,7 +2653,7 @@ theorem keepsPhaseAt_neg (Δ ε φ : ℝ) : keepsPhaseAt (-Δ) ε φ ↔ keepsPh
   · rintro ⟨hc, hs⟩
     exact ⟨hc, by linarith⟩
 
-/-- **The condition is the same for a turn in either sense** (Sec. IV.C).  For every `Δ` and `ε`,
+/-- **The condition is the same for a turn either way** (Sec. IV.C).  For every `Δ` and `ε`,
 the tick with the turn `−Δ` keeps some phase (`keepsPhase`) exactly when the tick with the turn
 `Δ` keeps some phase: a phase kept by the one is the mirror image of a phase kept by the other
 (`keepsPhaseAt_neg`). -/
@@ -2659,7 +2669,7 @@ theorem keepsPhase_neg (Δ ε : ℝ) : keepsPhase (-Δ) ε ↔ keepsPhase Δ ε 
 
 /-- **The phase against the body, whichever way the string's own turn goes** (Sec. IV.C).  For
 every `Δ`, `Δs`, `Δb`, `ε` and `θ` such that the string's whole change `Δ` is the body's change
-`Δb` and `Δs` in one sense or the other, `Δ = Δb + Δs` or `Δ = Δb − Δs`, the tick keeps the
+`Δb` and `Δs` one way or the other, `Δ = Δb + Δs` or `Δ = Δb − Δs`, the tick keeps the
 string's phase against the body's (`keepsAgainstBody`) exactly when `keepsPhase Δs ε` holds,
 whatever `Δb` and `θ` are (`keepsAgainstBody_iff`, `keepsPhase_neg`).
 Sec. IV.C: "The body's energy on the string changes the string's phase and the body's together,
@@ -2695,7 +2705,7 @@ theorem tickPhase_against_body (φ θ Δs Δb ε : ℝ) (hε : 0 < ε) (hε1 : �
 
 /-- **The phase against the body under the ticks, whatever the body's changes are** (Sec. IV.C).
 For `0 < ε < 1`, the slip `Δs` is the same at every tick, and `Δb 0, Δb 1, …` is any sequence of
-the body's changes, of any size and either sense.  Before tick `k` the body's phase is
+the body's changes, of any size and either way.  Before tick `k` the body's phase is
 `θ₀ + Δb 0 + … + Δb (k−1)`, and the string's phase against it is the `k`-th iterate of
 `tickPhase Δs ε` at `ψ₀`.  Tick `k` changes the string's phase by `Δs + Δb k` and the body's by
 `Δb k`, and adds to the string the amplitude `ε` at the body's phase after the tick.  The new
@@ -2753,6 +2763,21 @@ theorem a0_depends_on_product : R.a0 = (1 - R.ln2) * R.pi * R.c ^ 2 / (R.ln2 * (
   reg_facts R
   unfold a0 RL
   field_simp
+
+/-- **`L` from the scale** (Sec. IV.C, the last paragraph, Eq. (Lgal):
+`L_gal = (1 − ln 2)πc²/(ln 2 · a₀ℓ_c) = (4.4 ± 0.9)×10⁶¹`).  The product form of `a₀`,
+`a₀ = (1 − ln 2)πc²/(ln 2 · Lℓ_c)` (`a0_depends_on_product`), solved for `L`, gives
+`L = (1 − ln 2)πc²/(ln 2 · a₀ℓ_c)`.  It restates the definition of `a₀` and takes no premise.  The
+statement does not give the figure `(4.4 ± 0.9)×10⁶¹`, which inserts the measured `a₀`, and it does
+not compare `L_gal` with `L_cos`. -/
+theorem L_from_a0 : R.L = (1 - R.ln2) * R.pi * R.c ^ 2 / (R.ln2 * R.a0 * R.ℓc) := by
+  reg_facts R
+  have ha := R.a0_pos.ne'
+  have hm : 1 - R.ln2 ≠ 0 := by linarith [R.ln2_lt_one]
+  have h := R.a0_depends_on_product
+  rw [eq_div_iff (by positivity)] at h
+  rw [eq_div_iff (by positivity)]
+  linear_combination h
 
 /-- **Eq. (newton) at `g_N`**: with Jacobson's `G` and `I1` for the Unruh temperature `T_N` of
 `g_N = GM/r²`, the body's energy is two Landauer energies at `T_N` per string of the sphere on
@@ -2893,12 +2918,18 @@ energy), and it adds to the string the amplitude `h/L` of a share of amplitude `
 The first part: where the added amplitude is smaller than the size of the sine of the turn, `h/L < |sin Δ|`, the tick keeps no phase
 (`Law.keepsPhaseAt`), and for every phase `φ` the phase after the tick (`Law.tickPhase`)
 differs from `φ` by an angle whose sine has the sign of `sin Δ` (`Law.phase_slips`,
-`Law.tickPhase_spec`).  So the phase moves in the same sense at every tick.  The second part,
+`Law.tickPhase_spec`).  So the phase moves the same way at every tick.  The second part,
 inside the range: where `|sin Δ| < h/L` and `cos Δ > 0`, the tick keeps the phase
 `φ₀ = arcsin(L sin Δ/h)` (`Law.kept_phases`), and from every phase strictly between `−π − φ₀`
 and `π − φ₀` the repeated tick converges to `φ₀` (`Law.tick_converges`).  Neither part treats the edge of the range,
 `|sin Δ| = h/L` with `cos Δ > 0`, where the tick keeps a phase
-(`Law.steady_phase_all_turns`, `Law.keepsPhase_iff_kept`) and no convergence is stated, or the turns within `arcsin(h/L)` of an odd number of half turns, where `|sin Δ| ≤ h/L` and `cos Δ < 0`.  At the turns within `arcsin(h/L)` of an odd number of half turns, which are outside the range, the tick keeps no phase (`Law.keepsPhase_iff_kept`), and no statement gives the sense in which the phase moves.  Of the first sentence quoted below, the files prove that the tick keeps no phase at any turn outside the range, and that the phase moves in the same sense at every tick where `h/L < |sin Δ|`. Sec. IV.C: "Where the slip per tick is larger, the global phase slips at every tick and the
+(`Law.steady_phase_all_turns`, `Law.keepsPhase_iff_kept`) and no convergence is stated, or the turns
+within `arcsin(h/L)` of an odd number of half turns, where `|sin Δ| ≤ h/L` and `cos Δ < 0`.  At the
+turns within `arcsin(h/L)` of an odd number of half turns, which are outside the range, the tick
+keeps no phase (`Law.keepsPhase_iff_kept`), and no statement gives the way in which the phase moves.
+Of the first sentence quoted below, the files prove that the tick keeps no phase at any turn outside
+the range, and that the phase moves the same way at every tick where `h/L < |sin Δ|`. Sec. IV.C:
+"Where the slip per tick is larger, the global phase slips at every tick and the
 string takes no phase from the body."  "Where it is smaller, the ticks draw the global phase to
 a phase that they leave unchanged, as the Lean files also prove." -/
 theorem phase_under_tick (h : ℝ) (hh0 : 0 < h) (hhL : h < R.L) (E : ℝ) :
@@ -3060,7 +3091,7 @@ theorem carriers_model (h : ℝ) (hh0 : 0 < h) (hhL : h < R.L) (Δb θ : ℝ) (b
   obtain ⟨TdS, hTdS⟩ : ∃ T : ℝ, T = R.ℏ / (R.L * R.tc) / R.kB := ⟨_, rfl⟩
   have I1dS : R.kB * TdS = R.ℏ / (R.L * R.tc) := by rw [hTdS]; field_simp
   have hθ : 0 < R.kB * TdS := by rw [I1dS]; positivity
-  -- each string's own turn goes in the sense that `back` chooses
+  -- each string's own turn goes the way that `back` chooses
   set turn : ℝ → ℝ := fun Es => if back Es then Δb - Es * R.tc / R.ℏ else Δb + Es * R.tc / R.ℏ
     with hturn
   have hwith : ∀ Es : ℝ, turn Es = Δb + Es * R.tc / R.ℏ ∨ turn Es = Δb - Es * R.tc / R.ℏ := by
@@ -3252,8 +3283,8 @@ theorem deep_limit (a0 h : ℝ) (ha0 : 0 < a0) (hh : 0 < h) (hh2 : h ≤ 1 / 2) 
 would hold a record of the body with the probability of the body's bits, `f/(1 + f)` with
 `f = g_N/a₀` (`hb`), in place of the amplitude.  The carriers would be that fraction,
 `b = f/(1 + f)`, and `a = g_N/b = g_N + a₀`, which tends to the constant `a₀` far from the body.
-On a circular orbit `v² = ar = (g_N + a₀)r`, so rotation speeds would rise as `√r` there.
-Flat rotation curves therefore support Postulate 1. -/
+On a circular orbit `v² = ar = (g_N + a₀)r`, so rotation speeds would rise as `√r` there
+(`Main.classical_share_far`).  Flat rotation curves therefore support Postulate 1. -/
 theorem classical_limit (a0 gN a b r v : ℝ) (ha0 : 0 < a0) (hgN : 0 < gN)
     (hb : b = gN / a0 / (1 + gN / a0)) (hab : a = gN / b) (hv : v ^ 2 = a * r) :
     a = gN + a0 ∧ v ^ 2 = (gN + a0) * r := by

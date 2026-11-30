@@ -18,9 +18,10 @@ The bits are the possible outcomes of one measurement of the qubit (Postulate 1)
 is one possible outcome among the `L`, so the outcome is the bit of a cell of a set `A` with the
 probability `|A|/L` (`share_read`, from the hypothesis `halike`: each cell's bit is the outcome
 with the probability `1/L`), and the probability of an outcome is its share of the bits.  When a
-state is measured jointly (Postulate 1), the possible outcomes are the positions, each one among
-`L`, the same on every string of the qubits it measures, since the shift is one translation on
-every string and keeps them in step; the outcome at a position is the bits there.  So every
+state is measured jointly (Postulate 1), Sec. IV.A says: "A joint measurement is one measurement,
+so its possible outcomes are the `L` positions, the same on every string of the qubits it
+measures: the `L` cells, read at one tick (Postulate 1).  The outcome at a position is the bits
+there."  So every
 position of a later string is paired with one outcome of the earlier qubits, their bits there
 (`jointOutcome`); this is Palmer's state of `N` qubits, `N` correlated strings of `L` bits with one
 permutation applied to all of them, and it needs no shared cell.  The paper's *block* (Sec. IV.A)
@@ -40,9 +41,13 @@ state each string has one conditional state to hold, on all its cells" (a block 
 state of its joint outcome, and blocks of different outcomes may hold the same one).  The paper's
 Sec. IV.A also derives the limit for a linear cluster state followed by one layer of generic
 single-qubit rotations, whose last qubit has a different conditional state for each joint outcome of
-the earlier ones (`Cluster.chain_card`); for generic rotations every block's fraction lies strictly
-between 0 and 1, so that state is a case of `ceiling_by_outcome` as a random state is.  `ceiling_in_step` is the
-bound with the pairing the strings supply, `e` the bits of the earlier strings at each position.
+the earlier ones (`Cluster.chain_card`); with every rotation unitary and generic the state meets
+`Sources.Condition.all_differ` and `Sources.Condition.random_state` and is normalized
+(`Cluster.cluster_state_conditions`); where the register holds it, every block's fraction then
+lies strictly between 0 and 1 (`frac_pos_lt_one`, as the proof of `Main.ceiling_in_step` applies it
+to these conditions), and that state is a case of `ceiling_by_outcome` as a random state is.
+`ceiling_in_step` is the bound with the pairing the strings supply, `e` the bits of the earlier
+strings at each position.
 
 * `two_le_card_of_frac`: a block whose fraction lies strictly between 0 and 1 needs at least two
   cells, one reading 1 and one reading −1 (the bit `false` here).
@@ -55,9 +60,10 @@ bound with the pairing the strings supply, `e` the bits of the earlier strings a
 * `ceiling`: when each of the `2^(N−1)` joint outcomes of the first `N − 1` qubits occurs, with
   the last qubit's bit given it at a probability strictly between 0 and 1, the last string, of
   `L` cells, needs `2^(N−1)` blocks of at least two cells, so `2^N ≤ L`.  A random state is such a
-  state, and so is a product state of `N` qubits each in a superposition (Sec. IV.A): the bound
-  holds for every state in which all `2^N` joint outcomes occur.  `ceiling_by_outcome` is the
-  theorem with the paper's blocks, `s` the identity on outcomes.
+  state, and so is a product state of `N` qubits each in a superposition
+  (`Conditional.product_all_occur`) (Sec. IV.A): the bound holds for every state in which all `2^N`
+  joint outcomes occur.  `ceiling_by_outcome` is the theorem with the paper's blocks, `s` the
+  identity on outcomes.
 * `ceiling_logical`: a string with `2^N` blocks, each with a fraction strictly between 0 and 1,
   needs `2^(N+1) ≤ L`.  Sec. IV.A finds up to that many conditional states on the fullest physical
   string of `N` logical qubits, and that many in the surface code; that no physical string has
@@ -67,7 +73,8 @@ bound with the pairing the strings supply, `e` the bits of the earlier strings a
   `Numerics.logical_ceiling_cos` gives the `203` logical qubits that follow.
 * `ceiling_soft`: if each block needs `r` cells, `2^(N−1) r ≤ L`, that is `N ≤ log₂(2L/r)`
   (Sec. V: `202`, `200` and `199` for `r = 10`, `30` and `100` at `L_cos`,
-  `Numerics.soft_ceilings`).
+  `Numerics.soft_ceilings`); `Pairing.ceiling_resolved` gives the count where each block can
+  show the fraction `1/r`.
 * `ceiling_in_step`: the same bound for `N` strings read in step, the pairing being their bits at
   each position (`jointOutcome`).
 * `share_read`: with each cell's bit one possible outcome among `L` (Postulate 1), the outcome is
@@ -82,6 +89,9 @@ bound with the pairing the strings supply, `e` the bits of the earlier strings a
   (`Sources.P1.ring_cells`).
 * `one_cell_block`: a block of one cell has the fraction 0 or 1, as a state of the
   Greenberger–Horne–Zeilinger type needs (Secs. IV.A and V).
+* `ghzPr`, `ghz_held`, `ghz_held_long`: a state of that type is held on blocks of one cell, on a
+  string of two cells at `N ≥ 2` and on any string of at least two cells at `N ≥ 3`, and not
+  every joint outcome occurs in it, so the ceiling's hypothesis is not met (Sec. IV.A).
 * `nmax_iff`: when `2^N₀ ≤ L < 2^(N₀+1)`, `2^N ≤ L` exactly when `N ≤ N₀`, so `N_max = N₀`.
 * `palmer_threshold`: Palmer's bit count `2^(N+1) − 2 ≤ NL` holds exactly for `N ≤ N₀` once it
   holds at `N₀ ≥ 1` and fails at `N₀ + 1`.
@@ -200,7 +210,8 @@ lemma disjoint_blocks {K S : Type*} [DecidableEq S] (e : Cell → K) (s : K → 
 /-- **The ceiling if each block needs `r` cells** (Sec. V): a block of `r` cells resolves the last
 qubit's conditional probability and phase to one part in `r`.  With `2^(N−1)` joint outcomes of
 the earlier qubits, each with a block of at least `r` cells, a string of `L` cells gives
-`2^(N−1) r ≤ L`, that is `N ≤ log₂(2L/r)`. -/
+`2^(N−1) r ≤ L`, that is `N ≤ log₂(2L/r)`.  Where every block can show the
+fraction `1/r`, the count follows (`Pairing.ceiling_resolved`). -/
 theorem ceiling_soft {S : Type*} [DecidableEq S] (N L r : ℕ) (hL : Fintype.card Cell = L)
     (e : Cell → Fin (2 ^ (N - 1))) (s : Fin (2 ^ (N - 1)) → S) (hs : Function.Injective s)
     (hr : ∀ k, r ≤ (block e s (s k)).card) :
@@ -242,7 +253,8 @@ theorem ceiling {S : Type*} [DecidableEq S] (N L : ℕ) (hN : 1 ≤ N) (hL : Fin
 (`s` the identity), `block e id k` being the cells of the last string paired with the outcome
 `k`.  When every joint outcome occurs with the last qubit's bit given it at a probability strictly
 between 0 and 1, `2^N ≤ L`.  A random state is such a state; so is a product state of `N` qubits
-each in a superposition, whose `2^(N−1)` conditional probabilities all equal the last qubit's own:
+each in a superposition (`Conditional.product_all_occur`), whose `2^(N−1)` conditional
+probabilities all equal the last qubit's own:
 the bound holds for every state in which all `2^N` joint outcomes occur.  No sample shows which
 outcomes are missing (Sec. IV.A); what sets the random state apart is that its last qubit has a
 different conditional state for each joint outcome of the others, so that its string has too few
@@ -255,6 +267,129 @@ theorem ceiling_by_outcome (N L : ℕ) (hN : 1 ≤ N) (hL : Fintype.card Cell = 
     (hall : ∀ k, 0 < frac b (block e id k) ∧ frac b (block e id k) < 1) :
     2 ^ N ≤ L :=
   ceiling N L hN hL e id Function.injective_id b hall
+
+/-- the probabilities of a state of `N` qubits of the Greenberger–Horne–Zeilinger type: the other
+qubits read all `1` with the last qubit's bit `1`, or all `−1` with the bit `−1` (the bit
+`false`), each with the probability one half; every other joint outcome has the probability
+zero -/
+noncomputable def ghzPr (N : ℕ) (k : Fin (N - 1) → Bool) (v : Bool) : ℝ :=
+  if k = (fun _ => v) then 1 / 2 else 0
+
+/-- **A state of the Greenberger–Horne–Zeilinger type is held on blocks of one cell** (Sec. IV.A:
+"A state of the Greenberger–Horne–Zeilinger type escapes it, with two joint outcomes and blocks
+of fraction 0 or 1, one cell each").  `ghzPr N k v` is the probability that the other qubits
+show `k` and the last qubit the bit `v` in that state of `N ≥ 2` qubits.  On a string of two
+cells there are a pairing `e`, which gives the joint outcome of the other qubits at each cell,
+and bits `b` with three properties.  The first: every outcome that occurs is the outcome at a
+position, the content of `Sources.P1.outcomes_at_positions` for `ghzPr N`, `e` and `b`.  The
+second: each of the two joint outcomes that occur has a block of exactly one cell, whose fraction
+of 1s is `1` for the bit `1` and `0` for the bit `−1`.  The third: not every joint outcome
+occurs, so the content of `Sources.Condition.random_state` fails for `ghzPr N` and the ceiling's
+hypothesis is not met.  This holds at every `N ≥ 2`.  At `N = 1` the other qubits have one joint
+outcome, the empty reading, which occurs with both bits, so the statement fails.  The first part
+also follows from the second; it is stated as the content of the premise.  The statement takes no
+premise: it states that an arrangement exists.  It speaks of a string of two cells; on a string of
+`L > 2` cells not every block is of one cell at `N = 2`, since every cell lies in one of the two
+blocks.  At `N ≥ 3` the same holds on every string of at least two cells (`ghz_held_long`).  It does
+not say that the register holds this state, nor that the string holds its phases;
+`Main.one_cell_block` shows that a block of one cell holds no superposition. -/
+theorem ghz_held {Cell : Type*} [Fintype Cell] (N : ℕ) (hN : 2 ≤ N)
+    (hcell : Fintype.card Cell = 2) :
+    ∃ (e : Cell → (Fin (N - 1) → Bool)) (b : Cell → Bool),
+      (∀ k v, 0 < ghzPr N k v → ∃ x, e x = k ∧ b x = v) ∧
+      (∀ k v, 0 < ghzPr N k v →
+        (block e id k).card = 1 ∧ frac b (block e id k) = if v then 1 else 0) ∧
+      ¬ ∀ k v, 0 < ghzPr N k v := by
+  classical
+  obtain ⟨ι⟩ : Nonempty (Cell ≃ Bool) := by
+    rw [← Fintype.card_eq, hcell, Fintype.card_bool]
+  have h0 : 0 < N - 1 := by omega
+  have hconst : ∀ u w : Bool, ((fun _ : Fin (N - 1) => u) = fun _ => w) ↔ u = w := by
+    intro u w
+    constructor
+    · intro h; exact congrFun h ⟨0, h0⟩
+    · rintro rfl; rfl
+  have hpos : ∀ k v, 0 < ghzPr N k v ↔ k = fun _ => v := by
+    intro k v
+    unfold ghzPr
+    split_ifs with h <;> simp [h]
+  have hblock : ∀ v : Bool, block (fun x => fun _ : Fin (N - 1) => ι x) id (fun _ => v)
+      = {ι.symm v} := by
+    intro v
+    ext x
+    simp only [block, id, mem_filter, mem_univ, true_and, mem_singleton, hconst]
+    constructor
+    · rintro rfl; simp
+    · rintro rfl; simp
+  refine ⟨fun x => fun _ => ι x, fun x => ι x, fun k v hk => ?_, fun k v hk => ?_, ?_⟩
+  · rw [hpos] at hk
+    exact ⟨ι.symm v, by rw [hk]; simp, by simp⟩
+  · rw [hpos] at hk
+    subst hk
+    rw [hblock v]
+    refine ⟨card_singleton _, ?_⟩
+    unfold frac
+    cases v <;> simp [Finset.filter_singleton]
+  · intro h
+    have := (hpos (fun _ => true) false).1 (h _ _)
+    exact absurd ((hconst true false).1 this) (by decide)
+
+/-- **At three or more qubits, on any string of at least two cells** (Sec. IV.A: "A state of the
+Greenberger–Horne–Zeilinger type escapes it, with two joint outcomes and blocks of fraction 0 or
+1, one cell each").  The statement of `ghz_held` at `N ≥ 3` on a string of any number `≥ 2` of
+cells: one cell is paired with the reading all `1`, with the bit `1`, one with the reading all
+`−1`, with the bit `−1`, and every other cell with a joint outcome that does not occur, which
+`N ≥ 3` provides.  The three parts are those of `ghz_held`.  At `N = 2` the other qubit has only
+the two joint outcomes, both of which occur, so the string must have two cells (`ghz_held`).
+The statement takes no premise: it states that an arrangement exists.  It does not say that the
+register holds this state, nor that the string holds its phases. -/
+theorem ghz_held_long {Cell : Type*} [Fintype Cell] (N : ℕ) (hN : 3 ≤ N)
+    (hcell : 2 ≤ Fintype.card Cell) :
+    ∃ (e : Cell → (Fin (N - 1) → Bool)) (b : Cell → Bool),
+      (∀ k v, 0 < ghzPr N k v → ∃ x, e x = k ∧ b x = v) ∧
+      (∀ k v, 0 < ghzPr N k v →
+        (block e id k).card = 1 ∧ frac b (block e id k) = if v then 1 else 0) ∧
+      ¬ ∀ k v, 0 < ghzPr N k v := by
+  classical
+  obtain ⟨x₁, x₂, hne⟩ := Fintype.exists_pair_of_one_lt_card (by omega : 1 < Fintype.card Cell)
+  let i1 : Fin (N - 1) := ⟨1, by omega⟩
+  let k0 : Fin (N - 1) → Bool := fun i => decide (i = i1)
+  have hk0 : ∀ v : Bool, k0 ≠ fun _ => v := by
+    intro v h
+    have a := congrFun h i1
+    have c := congrFun h ⟨0, by omega⟩
+    simp [k0, i1, Fin.ext_iff] at a c
+    rw [a] at c; exact Bool.noConfusion c
+  have hconst : ∀ u w : Bool, ((fun _ : Fin (N - 1) => u) = fun _ => w) ↔ u = w := by
+    intro u w; constructor
+    · intro h; exact congrFun h i1
+    · rintro rfl; rfl
+  have hpos : ∀ k v, 0 < ghzPr N k v ↔ k = fun _ => v := by
+    intro k v; unfold ghzPr; split_ifs with h <;> simp [h]
+  let pick : Bool → Cell := fun v => if v then x₁ else x₂
+  let e : Cell → (Fin (N - 1) → Bool) := fun x =>
+    if x = x₁ then (fun _ => true) else if x = x₂ then (fun _ => false) else k0
+  let b : Cell → Bool := fun x => decide (x = x₁)
+  have he : ∀ x v, e x = (fun _ => v) ↔ x = pick v := by
+    intro x v
+    by_cases h1 : x = x₁
+    · subst h1; cases v <;> simp [e, pick, hconst, hne]
+    · by_cases h2 : x = x₂
+      · subst h2; cases v <;> simp [e, pick, hconst, h1]
+      · cases v <;> simp [e, pick, h1, h2] <;> intro h <;> exact (hk0 _ h)
+  have hblock : ∀ v : Bool, block e id (fun _ => v) = {pick v} := by
+    intro v; ext x; simp only [block, id, mem_filter, mem_univ, true_and, mem_singleton, he]
+  refine ⟨e, b, fun k v hk => ?_, fun k v hk => ?_, ?_⟩
+  · rw [hpos] at hk; subst hk
+    exact ⟨pick v, (he _ v).2 rfl, by cases v <;> simp [b, pick, Ne.symm hne]⟩
+  · rw [hpos] at hk; subst hk
+    rw [hblock v]
+    refine ⟨card_singleton _, ?_⟩
+    unfold frac
+    cases v <;> simp [Finset.filter_singleton, b, pick, Ne.symm hne]
+  · intro h
+    have := (hpos (fun _ => true) false).1 (h _ _)
+    exact absurd ((hconst true false).1 this) (by decide)
 
 /-- **The ceiling for logical qubits** (Sec. IV.A).  A string whose cells fall into `2^N` blocks,
 each with a fraction of 1s strictly between 0 and 1, needs two cells for each block, so
@@ -276,11 +411,12 @@ theorem ceiling_logical (N L : ℕ) (hL : Fintype.card Cell = L)
     2 ^ (N + 1) ≤ L :=
   ceiling_by_outcome (N + 1) L (by omega) hL e b hall
 
-/-- **Strings read in step** (Sec. IV.A, how "measured jointly" is read).  A joint measurement is
-one measurement, so its possible outcomes are the positions, each one among the `L`, the same on
-every string of the qubits it measures, since the shift carries every string one cell per tick and
-keeps them in step (Postulate 1); the outcome at a position is the bits there.  So the joint outcome of the first `N − 1` qubits that a position `x` of the last string shows is
-their bits at `x`.  Here `bits i` is the string of the `i`-th qubit, indexed by the common
+/-- **Strings read in step** (Sec. IV.A, how "measured jointly" is read: "A joint measurement is one
+measurement, so its possible outcomes are the `L` positions, the same on every string of the qubits
+it measures: the `L` cells, read at one tick (Postulate 1).  The outcome at a position is the bits
+there.").  So the joint outcome of the first `N − 1` qubits that a position `x` of the last string
+shows is their bits at `x`.  Which pairing the register holds, "the postulates do not say which
+pairing".  Here `bits i` is the string of the `i`-th qubit, indexed by the common
 positions. -/
 def jointOutcome {N : ℕ} (bits : Fin N → Cell → Bool) (x : Cell) : Fin (N - 1) → Bool :=
   fun i => bits (Fin.castLE (Nat.sub_le N 1) i) x

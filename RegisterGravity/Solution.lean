@@ -13,21 +13,20 @@ This file states each link: as a theorem, as the first sentence of Postulate 1 a
 physical law and quantity is defined by qubits, the thesis of the paper), or as a cited theorem of
 geometry, with its inputs proved or taken from the postulates.
 
-* **The state is the same at every crossing** (`state_same`, a theorem).  Without a mass every
-  string's qubit is in the thermal state of its tick, at one inverse temperature `β` (`hthermal`,
-  `Qubit.Tick.state`, thermodynamics); this is where "without a mass" enters.  The two senses are
-  the qubit's two outcomes (Sec. II), and they have one energy, since the tick's phase changes
-  alike in either sense, by the clause of Postulate 2 on directions (`hsense` of `Qubit.Tick`):
-  the tick multiplies both by one factor, and a string's energy is the energy of its factor
-  (`Qubit.Tick.factor_eq`, `Qubit.Tick.energy_eq`).  So the thermal state, the Gibbs state over
-  the two senses at their energies (the definition `Qubit.Tick.state`), is half the identity
-  (`Qubit.Tick.state_eq`): each sense has the probability `1/2`.  Each cell's bit is one possible outcome among the `L` (`halike`,
-  Postulate 1).  So the state seen where a ring crosses a cell (`crossingState`) is the same at
-  every crossing.  That state is the string's thermal state with the cell's bit as one possible
-  outcome, and the string's correlation with the other strings, which free strings make zero
-  (`hfree`, `Entropy.correlation_jointProb`).  `crossingState` names what it leaves out, and why:
-  the string's bits, its phase and its own energy.  That half the bits of a string in that state
-  are 1s, on average, is `Qubit.half_bits_thermal`.
+* **The state is the same at every crossing** (`state_same`, a theorem).  Sec. II: "Without a
+  mass, every string is in the same thermal state, and each of its cells holds one of the `L`
+  possible outcomes of its measurement (Postulate 1)."  Without a mass every string is in the
+  thermal state at one inverse temperature `β`, the probability `q l` of its first sense its Gibbs
+  weight among its two senses at their energies (`hthermal`, the premise
+  `Sources.Thermo.senses_thermal`); this is where "without a mass" enters.  The two senses have one
+  energy (`Qubit.Tick.energy_eq`, from Postulate 2's clause on directions, the field `hdir` of
+  `Qubit.Tick`), so either has the probability `1/2` (`Entropy.gibbs_two_equal`).  Each cell's bit
+  is one possible outcome among the `L` (`halike`, Postulate 1).  So the state seen where a ring
+  crosses a cell (`crossingState`) is the same at every crossing.  That state is the string's
+  thermal state, the cell's bit as one possible outcome, and the string's correlation with the
+  other strings, which free strings make zero (`hfree`, `Entropy.correlation_jointProb`).
+  `crossingState` names what it leaves out, and why: the string's bits, its position and its own
+  energy.
 * **The geometry is the same at every place and in every direction** (`geometry_same`, a theorem).
   The geometry of space at a slot, the curvature of the plane normal to the slot's direction and
   the rate at which that curvature changes, is qubits: it is read off the laws and the state at the
@@ -107,15 +106,15 @@ lemma described_univ {Slot : Type*} :
   obtain ⟨x₀, h₀, -⟩ := H.loops_meet l₀ l₀
   exact ⟨fun _ _ => σ, Set.mem_univ _, l₀, x₀, h₀, rfl⟩
 
-/-- **The state seen where ring `l` crosses cell `x`** (Secs. II and IV.A).  Without a mass the
+/-- **The state seen where ring `l` crosses cell `x`** (Sec. II).  Without a mass the
 string on ring `l` is in the horizon's thermal state (thermodynamics), and the function `F` of
-`hgeom` (`Symmetry.IsQubits`), which gives the geometry, reads that thermal state with the cell's bit as one of the possible outcomes
-of a measurement of the string.  So the entries are what every string in that state shares, which
-`state_same` proves:
+`hgeom` (`Symmetry.IsQubits`), which gives the geometry, reads that thermal state with the cell's
+bit as one of the possible outcomes of a measurement of the string.  So the entries are what every
+string in that state shares, which `state_same` proves:
 
-* the thermal state `ρ l` of its qubit, a density matrix on the two outcomes, which are the two
-  senses (Sec. II); its diagonal entries are the probabilities of the senses (`Qubit.prob`, the
-  Born probabilities of the basis outcomes), so the sense needs no entry of its own;
+* the string's thermal state, the probability `q l` of its first sense; the probability of the
+  other is `1 − q l` (`Entropy.senseProb`), so the entry holds the whole distribution over the
+  string's two senses, which the paper means by its configurations (Sec. II);
 * the probability `read l x` that a measurement's outcome is the bit of the cell `x`; off the
   ring, where the string has no cell, this entry is `0`;
 * the string's correlation with the other strings, `Entropy.correlation Pst l`: the joint
@@ -125,64 +124,56 @@ of a measurement of the string.  So the entries are what every string in that st
   (`Entropy.correlation_jointProb`).
 
 A quantity that is the same for every string, such as the inverse temperature, needs no entry,
-since `F` may depend on it directly.  A quantity that varies within the thermal state enters only
-through its distribution, which is also the same for every string.  So three things are left
-out, each for a reason stated here.
+since `F` may depend on it directly.  So three things are left out, each for a reason stated here.
 
-* The string's bits, and so the bit the cell `x` shows, are left out because they are the
-  possible outcomes of a measurement of the string, whose probabilities its state `ρ l` gives
-  (Postulate 1), not a property of the crossing: half of them are 1s on average
-  (`Qubit.half_bits_thermal`).
-* The string's position on its ring, which is the qubit's phase (Postulate 1), is left out because
-  the thermal state holds no phase: it is half the identity (`Qubit.Tick.state_eq`), since every
-  state of a free string has one energy.
-* The string's own energy is left out
-  because it adds no state: the tick's factor multiplies both states of the string alike (Sec. IV.E,
-  `Qubit.Tick.phase_unique`), so its two senses have one energy (`Qubit.Tick.energy_eq`), and the
-  thermal state of the string's qubit, the Gibbs state over the two senses (`Qubit.Tick.state`),
-  is the same whatever that energy is (`Qubit.Tick.state_eq`).  The
-  energy differs from string to string with the mass a string holds (Sec. IV.E; its mean over the
-  strings is one thermal energy of the horizon, `Main.string_energy`); `hthermal` of `state_same`
-  gives each string the energy of its own tick's factor, `En` of it, whatever the function `En`. -/
-noncomputable def crossingState (ρ : H.Loop → Register.Qubit.Op)
+* The string's bits, and so the bit the cell `x` shows, and its position on its ring, the qubit's
+  phase (Postulate 1), are left out: the paper takes the thermal state of a string over its two
+  senses and not over its bits, which are possible outcomes of a measurement of the string's
+  qubit (Sec. II: "We take a horizon's entropy to count the configurations of its strings, not
+  their bits, which are possible outcomes of a measurement (Postulate 1)."; Sec. III: "each, as we
+  take it, over the string's two senses").
+* The string's own energy is left out because the thermal state over the senses is the same
+  whatever it is: the two senses have one energy (`Qubit.Tick.energy_eq`), so either has the
+  probability `1/2` at every energy and every temperature (`Entropy.gibbs_two_equal`).  The energy
+  differs from string to string with the mass a string holds (Sec. IV.E; its mean over the strings
+  is one thermal energy of the horizon, `Main.string_energy`). -/
+noncomputable def crossingState (q : H.Loop → ℝ)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (Pst : (H.Loop → Bool) → ℝ) (x : H.Cell)
-    (l : H.Loop) : Register.Qubit.Op × ℝ × ((H.Loop → Bool) → ℝ) :=
-  (ρ l, if h : x ∈ H.cells l then read l ⟨x, h⟩ else 0, Register.Entropy.correlation Pst l)
+    (l : H.Loop) : ℝ × ℝ × ((H.Loop → Bool) → ℝ) :=
+  (q l, if h : x ∈ H.cells l then read l ⟨x, h⟩ else 0, Register.Entropy.correlation Pst l)
 
-/-- **Without a mass the state is the same at every crossing** (Secs. II and IV.A).  Without a mass
-every string's qubit is in the thermal state of its tick (`hthermal`); this is where "without a
-mass" enters.
+/-- **Without a mass the state is the same at every crossing** (Sec. II: "Without a mass, every
+string is in the same thermal state, and each of its cells holds one of the `L` possible outcomes
+of its measurement (Postulate 1).  The strings are free, so in that state no string is correlated
+with another (above), and the state is the same everywhere too.").
 
-* The string's qubit is in the thermal state of its tick `T l` (`hthermal`, `Qubit.Tick.state`,
-  thermodynamics).  Its two outcomes are the two senses (Sec. II), which have one energy, since the
-  tick's phase changes alike in either sense, no law depending on the direction in which a ring
-  passes through a cell (Postulate 2, `hsense` of `Qubit.Tick`): the tick multiplies both by one
-  factor, and a string's energy is the energy of its factor (`Qubit.Tick.factor_eq`,
-  `Qubit.Tick.energy_eq`); the thermal state, the Gibbs state over the two senses at their
-  energies (`Qubit.Tick.state`), is half the identity (`Qubit.Tick.state_eq`):
-  each sense has the probability `1/2` (`Qubit.Tick.prob_state`).
+* Without a mass every string is in the thermal state at one inverse temperature `β`: the
+  probability `q l` of its first sense is its Gibbs weight among its two senses, each at its energy
+  (`hthermal`, `Sources.Thermo.senses_thermal`); this is where "without a mass" enters.  The two
+  senses have one energy (`Qubit.Tick.energy_eq`, from the field `hdir` of `Qubit.Tick`), so the
+  weight is `1/2` (`Entropy.gibbs_two_equal`).
 * The bits of the string's cells are the possible outcomes of one measurement of the qubit
   (Postulate 1): the outcome is the bit of the cell `x` with the probability `read l x`, each
   cell's bit one possible outcome among the `L` (`halike`).
 * Between interactions the strings are free (Sec. II; Postulate 1 says what an interaction is), so
-  the horizon's thermal state is the
-  product of the strings' own (`hfree`), and no string is correlated with the others
-  (`Entropy.correlation_jointProb`).
+  the horizon's thermal state is the product of the strings' own (`hfree`), and no string is
+  correlated with the others (`Entropy.correlation_jointProb`).
 
-So the state seen at every crossing, `crossingState`, is `(1/2 · 1, 1/L, 0)`.  Half the bits of a
-string in that state are 1s, on average (`Qubit.half_bits_thermal`). -/
-theorem state_same [NeZero L] (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
-    (ρ : H.Loop → Register.Qubit.Op) (hthermal : ∀ l, ρ l = (T l).state β En)
+So the state seen at every crossing, `crossingState`, is `(1/2, 1/L, 0)`. -/
+theorem state_same (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+    (q : H.Loop → ℝ) (hthermal : ∀ l, q l = Register.Entropy.gibbs ((T l).energy En) β true)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (halike : ∀ l x, read l x = 1 / (L : ℝ))
-    (Pst : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Pst = Register.Entropy.jointProb q) :
+    (Pst : (H.Loop → Bool) → ℝ) (hfree : Pst = Register.Entropy.jointProb q) :
     ∀ l x, x ∈ H.cells l →
-      crossingState ρ read Pst x l = ((1 / 2 : ℂ) • (1 : Register.Qubit.Op), 1 / (L : ℝ), 0) := by
+      crossingState q read Pst x l = (1 / 2, 1 / (L : ℝ), 0) := by
   intro l x hx
   have hc : Register.Entropy.correlation Pst l = 0 := by
     funext ω
     rw [hfree]
     exact Register.Entropy.correlation_jointProb q l ω
-  simp only [crossingState, hx, ↓reduceDIte, hthermal, (T l).state_eq, halike, hc]
+  have hq : q l = 1 / 2 := by
+    rw [hthermal l, Register.Entropy.gibbs_two_equal _ β ((T l).energy_eq En) true]
+  simp only [crossingState, hx, ↓reduceDIte, hq, halike, hc]
 
 /-- **The geometry is the same at every place and in every direction of the space the rings
 describe** (Sec. IV.D).  The geometry of space at a slot, `geom`, is the curvature of the plane
@@ -336,13 +327,13 @@ theorem cosmological_constant_from_sources {Slot V Gm Sp : Type*} (R : Register.
     (hsym : ∀ x y : H.Cell, ∃ s : H.Symmetry, s.cellMap x = y ∧
       ∀ l, ∀ z ∈ H.cells l, f (s.cellMap z) (s.loopMap l) = f z l)
     (hdir : ∀ x l l', x ∈ H.cells l → x ∈ H.cells l' → f x l = f x l')
-    [NeZero L] (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (ρ : H.Loop → Register.Qubit.Op)
-    (hthermal : ∀ l, ρ l = (T l).state β En)
-    (Pst : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Pst = Register.Entropy.jointProb q)
+    (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (q : H.Loop → ℝ)
+    (hthermal : ∀ l, q l = Register.Entropy.gibbs ((T l).energy En) β true)
+    (Pst : (H.Loop → Bool) → ℝ) (hfree : Pst = Register.Entropy.jointProb q)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (halike : ∀ l x, read l x = 1 / (L : ℝ))
     (geom : Slot → Gm)
     (hgeom : IsQubits (fun σ : described (Set.univ : Set (H.Cell → H.Loop → Slot)) =>
-      (lawAt Set.univ f σ, lawAt Set.univ (crossingState ρ read Pst) σ)) fun σ => geom σ)
+      (lawAt Set.univ f σ, lawAt Set.univ (crossingState q read Pst) σ)) fun σ => geom σ)
     (Closes : Slot → Prop) (hclose : ringsAlong H Set.univ Closes)
     (sp : Sp) (embedSp : (K : ℝ) → Space.SpaceForm K → Sp)
     (hKH : (∀ σ τ : Slot, geom σ = geom τ) → (∀ σ, Closes σ) →
@@ -370,12 +361,14 @@ theorem cosmological_constant_from_sources {Slot V Gm Sp : Type*} (R : Register.
     (hdrawn : ∀ K Γ (hK : 0 < K) (hΓ : Space.SphereQuotient (1 / K) Γ),
       sp = embedSp K (Space.SpaceForm.sphere Γ hK hΓ) → Space.RingsDrawn H P (1 / K) Γ R.ℓc x₀) :
     Λ = 3 / R.RL ^ 2 := by
-  have hstate := state_same T β En ρ hthermal read halike Pst q hfree
+  have hstate := state_same T β En q hthermal read halike Pst hfree
   have hs : ∀ l x, x ∈ H.cells l → ∀ l' y, y ∈ H.cells l' →
-      crossingState ρ read Pst x l = crossingState ρ read Pst y l' :=
+      crossingState q read Pst x l = crossingState q read Pst y l' :=
     fun l x hx l' y hy => (hstate l x hx).trans (hstate l' y hy).symm
   have hsame := geometry_same_slots f hsym hdir _ hs geom hgeom
   have hvac := vacuum_without_mass R η hsymη hdirη h₀ hη0 M hcl hfirst hbianchi hnm Λ hΛ
+  -- a register has `L ≥ 4` cells on a largest ring (`Horizon.four_le`), so `L ≠ 0`
+  have : NeZero L := ⟨by have := H.four_le; omega⟩
   exact Space.cosmological_constant_of_sources H P x₀ R geom hsame Closes hclose sp embedSp hKH M
     hvac hcon hslice hdrawn
 
@@ -397,20 +390,20 @@ for brevity, and this theorem derives each from the sources and applies it.
 
 Then `G = c³ℓ_c²/(πℏ ln 2)`, `Λ = 3/R_Λ²`, `GΛ = 12πc³/(ℏL² ln 2)`, `k_BT = E_c/L`, and the
 horizon's heat, its temperature times the entropy of its thermal state, is the vacuum's energy `E_Λ`
-to relative order `2/L` (`Cosmo.vacuum_energy`, with the free strings `hfree` and the senses'
-probabilities read off the strings' thermal states, `hq`). -/
+to relative order `2/L` (`Cosmo.vacuum_energy`, with the free strings `hfree` and the strings'
+thermal states over their senses, `hthermal`). -/
 theorem chain_from_sources {Slot V Gm Sp : Type*} (R : Register.Reg) {Λ : ℝ}
     (P : H.Positions) (f : H.Cell → H.Loop → V)
     (hsym : ∀ x y : H.Cell, ∃ s : H.Symmetry, s.cellMap x = y ∧
       ∀ l, ∀ z ∈ H.cells l, f (s.cellMap z) (s.loopMap l) = f z l)
     (hdir : ∀ x l l', x ∈ H.cells l → x ∈ H.cells l' → f x l = f x l')
-    [NeZero L] (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (ρ : H.Loop → Register.Qubit.Op)
-    (hthermal : ∀ l, ρ l = (T l).state β En)
-    (Pst : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Pst = Register.Entropy.jointProb q)
+    (T : H.Loop → Register.Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (q : H.Loop → ℝ)
+    (hthermal : ∀ l, q l = Register.Entropy.gibbs ((T l).energy En) β true)
+    (Pst : (H.Loop → Bool) → ℝ) (hfree : Pst = Register.Entropy.jointProb q)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (halike : ∀ l x, read l x = 1 / (L : ℝ))
     (geom : Slot → Gm)
     (hgeom : IsQubits (fun σ : described (Set.univ : Set (H.Cell → H.Loop → Slot)) =>
-      (lawAt Set.univ f σ, lawAt Set.univ (crossingState ρ read Pst) σ)) fun σ => geom σ)
+      (lawAt Set.univ f σ, lawAt Set.univ (crossingState q read Pst) σ)) fun σ => geom σ)
     (Closes : Slot → Prop) (hclose : ringsAlong H Set.univ Closes)
     (sp : Sp) (embedSp : (K : ℝ) → Space.SpaceForm K → Sp)
     (hKH : (∀ σ τ : Slot, geom σ = geom τ) → (∀ σ, Closes σ) →
@@ -448,8 +441,7 @@ theorem chain_from_sources {Slot V Gm Sp : Type*} (R : Register.Reg) {Λ : ℝ}
     (hρw : ρw ≠ 0) (hdust : Mw.stress pw = Matrix.diagonal ![ρw * R.c ^ 2, 0, 0, 0])
     (hN : A = 4 * R.pi * G * ρw / R.c ^ 2) (hrh : 0 < rh ∧ R.fSdS G 0 Λ rh = 0)
     (Temp : ℝ) (I1 : R.kB * Temp = R.ℏ / (R.La (-R.gSdS G 0 Λ rh) * R.tc))
-    (hL : 4 ≤ L) (hRL : R.L = L)
-    (hq : ∀ l, q l = Register.Qubit.prob ((T l).state β En) 0) :
+    (hL : 4 ≤ L) (hRL : R.L = L) :
     Λ = 3 / R.RL ^ 2 ∧ G = R.c ^ 3 * R.ℓc ^ 2 / (R.pi * R.ℏ * R.ln2) ∧
     G * Λ = 12 * R.pi * R.c ^ 3 / (R.ℏ * R.L ^ 2 * R.ln2) ∧
     R.kB * Temp = R.Ec / R.L ∧
@@ -460,7 +452,7 @@ theorem chain_from_sources {Slot V Gm Sp : Type*} (R : Register.Reg) {Λ : ℝ}
     have := hrh.1; have := R.kB_pos; have := R.ln2_pos; have := R.pi_pos; have := R.L_pos
     unfold Register.Reg.Rhor
     positivity
-  have hΛ' := cosmological_constant_from_sources R P f hsym hdir T β En ρ hthermal Pst q hfree
+  have hΛ' := cosmological_constant_from_sources R P f hsym hdir T β En q hthermal Pst hfree
     read halike geom hgeom Closes hclose sp embedSp hKH η hsymη hdirη h₀ hη0 M hcl hfirst hbianchi
     hnm hΛ hcon hslice hdrawn
   have hdS := (R.deSitter G Λ).2 hΛ'
@@ -478,7 +470,7 @@ theorem chain_from_sources {Slot V Gm Sp : Type*} (R : Register.Reg) {Λ : ℝ}
     have := R.c_pos; have := R.ℓc_pos; have := R.L_pos
     field_simp
   exact ⟨hΛ', (R.G_eq G hJ).1, (R.G_Lambda G Λ hJ hdS).1, hT,
-    R.vacuum_energy H hL hRL Temp hlap T β En Pst q hfree hq⟩
+    R.vacuum_energy H hL hRL Temp hlap T β En Pst q hfree hthermal⟩
 
 /-! ### The hypotheses of the route can be met together -/
 
@@ -811,8 +803,9 @@ theorem rings_drawn_model :
 /-- **The hypotheses of `cosmological_constant_from_sources` can be met together**, so it does not
 hold vacuously.  The setting is the Fano register (`Horizon.fano`, `L = 6`, with its positions and
 symmetries) and the register `Bridge.regSix`, with `Λ = 3/R_Λ²`.  The law is constant, and so is
-the geometry, on the slots of `Unit`; each string's tick is the identity, in its thermal state at
-`β = 1`; every slot closes.  The space at an instant is the three-sphere of radius `R_Λ` with the
+the geometry, on the slots of `Unit`; each string's tick is `Qubit.Tick.ofPhase 0`, the identity,
+and the probability of each string's first sense is `1/2`, its Gibbs weight at `β = 1`; every slot
+closes.  The space at an instant is the three-sphere of radius `R_Λ` with the
 trivial group (`modelSp`, in the type of all space forms); the spacetime is one point where the
 Ricci tensor is `Λ` times the metric and there is no matter (`vacuumSpacetime`).  Every hypothesis
 the statement lists then holds, and the four on the entropy density, which it does not list
@@ -829,9 +822,7 @@ theorem cosmological_constant_model :
     let f : fano.Cell → fano.Loop → ℝ := fun _ _ => 0
     let β : ℝ := 1
     let read : ∀ l : fano.Loop, {X // X ∈ fano.cells l} → ℝ := fun _ _ => 1 / (6 : ℝ)
-    let T : fano.Loop → Register.Qubit.Tick 6 := fun _ =>
-      ⟨1, ⟨1, by simp, by simp, by simp⟩⟩
-    let ρ : fano.Loop → Register.Qubit.Op := fun l => (T l).state β (fun _ => 1)
+    let T : fano.Loop → Register.Qubit.Tick 6 := fun _ => Register.Qubit.Tick.ofPhase 0
     let q : fano.Loop → ℝ := fun _ => 1 / 2
     let Pst : (fano.Loop → Bool) → ℝ := Register.Entropy.jointProb q
     let geom : Unit → ℝ := fun _ => 0
@@ -841,11 +832,11 @@ theorem cosmological_constant_model :
     (∀ x y : fano.Cell, ∃ s : fano.Symmetry, s.cellMap x = y ∧
       ∀ l, ∀ z ∈ fano.cells l, f (s.cellMap z) (s.loopMap l) = f z l) ∧
     (∀ x l l', x ∈ fano.cells l → x ∈ fano.cells l' → f x l = f x l') ∧
-    (∀ l, ρ l = (T l).state β (fun _ => 1)) ∧
+    (∀ l, q l = Register.Entropy.gibbs ((T l).energy (fun _ => 1)) β true) ∧
     Pst = Register.Entropy.jointProb q ∧
     (∀ l x, read l x = 1 / ((6 : ℕ) : ℝ)) ∧
     IsQubits (fun σ : described (Set.univ : Set (fano.Cell → fano.Loop → Unit)) =>
-      (lawAt Set.univ f σ, lawAt Set.univ (crossingState ρ read Pst) σ)) (fun σ => geom σ) ∧
+      (lawAt Set.univ f σ, lawAt Set.univ (crossingState q read Pst) σ)) (fun σ => geom σ) ∧
     ringsAlong fano Set.univ Closes ∧
     ((∀ σ τ : Unit, geom σ = geom τ) → (∀ σ, Closes σ) →
       ∃ K, ∃ c : Space.SpaceForm K, modelSp = embedSp K c) ∧
@@ -864,13 +855,15 @@ theorem cosmological_constant_model :
     (∀ K Γ (hK : 0 < K) (hΓ : Space.SphereQuotient (1 / K) Γ),
       modelSp = embedSp K (Space.SpaceForm.sphere Γ hK hΓ) →
       Space.RingsDrawn fano fanoPositions (1 / K) Γ R.ℓc B0) := by
-  intro R Λ f β read T ρ q Pst geom Closes embedSp M
+  intro R Λ f β read T q Pst geom Closes embedSp M
   have hRL := R.RL_pos
   have h3 : 3 * modelK = Λ := by
     show 3 * (1 / R.RL ^ 2) = 3 / R.RL ^ 2
     ring
   refine ⟨fun x y => (fano_homogeneous x y).imp fun _ hs => ⟨hs, fun _ _ _ => rfl⟩,
-    fun _ _ _ _ _ => rfl, fun _ => rfl, rfl, fun _ _ => by norm_num [read],
+    fun _ _ _ _ _ => rfl,
+    fun l => (Register.Entropy.gibbs_two_equal _ β ((T l).energy_eq _) true).symm, rfl,
+    fun _ _ => by norm_num [read],
     ⟨fun _ => 0, fun _ => rfl⟩, fun σ _ => (mem_described_admissible _ σ).2 ⟨trivial, trivial⟩,
     fun _ _ => ⟨_, _, rfl⟩, fun κ p k hk => vacuumSpacetime_clausius Λ κ p k hk,
     fun _ u _ => zero_dotProduct u, fun _ _ _ _ _ _ => rfl, fun _ => rfl, ⟨(), rfl⟩, ?_, ?_, ?_⟩

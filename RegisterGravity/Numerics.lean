@@ -2,6 +2,7 @@ import RegisterGravity.Cosmo
 import RegisterGravity.Matter
 import RegisterGravity.DeSitter
 import RegisterGravity.Capacity
+import RegisterGravity.Constant
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
@@ -62,6 +63,11 @@ observed de Sitter radius (`reg_RL`), since `L` is fixed from the horizon; and t
 condition `hdS` for the observed `Λ` (`reg_deSitter`).  What they show is that the observed
 universe meets the hypotheses together, so that the chain's quantities for these inputs are the
 numbers certified here (`reg_*`); the chain's scale is the certified `a₀` (`reg_a0`).
+
+One statement concludes a property of the solution with a mass from a certified ratio: from
+`Reg.horizon_limit` and that ratio, the matter of a ball of radius `R_Λ` at today's mean density,
+counted as one mass at rest, has no horizon in the Schwarzschild–de Sitter solution
+(`cosmic_mass_no_horizon`).
 -/
 
 open Real
@@ -436,6 +442,61 @@ theorem log2_Lcos : (2 : ℝ) ^ 40951 < Lcos ^ 200 ∧ Lcos ^ 200 < 2 ^ 40953 :=
   · calc (Lcos ^ 2) ^ 100 < (1.4436 * (2 : ℝ) ^ 409) ^ 100 := by gcongr
       _ < 2 ^ 40953 := by norm_num
 
+/-- **One even `L` in `141`, some `3 × 10⁵⁷` within a percent** (Sec. II, "The count": "Such
+values are dense: near this `L`, about one even `L` in `141` has `L/2 − 1` prime [34], some
+`3×10⁵⁷` of them within a percent").  The first part: `141 < ln(L_cos/2) < 142` (the value is
+`141.24`, which the interval does not certify to two decimals).  As the even `L` near `L_cos` run
+through consecutive values, `L/2 − 1` runs through consecutive whole numbers near `L_cos/2`, and
+by the density of the primes about one of them in `ln(L_cos/2)` is prime.  That density is cited
+(Dusart's bounds on the number of primes, [34]) and not derived here.  The second part: the even
+`L` within one percent of `L_cos` either way, `0.99 L_cos < L < 1.01 L_cos`, number `0.01 L_cos`,
+and the one in `ln(L_cos/2)` of them that the density gives number between `3.0 × 10⁵⁷` and
+`3.2 × 10⁵⁷` (about `3.09 × 10⁵⁷`, which the interval does not certify to three figures).  The
+statement certifies the two figures from `L_cos` (`Lcos_tight`) and the bounds of `ln 2`; it
+does not count primes. -/
+theorem prime_density_figures :
+    (141 < Real.log (Lcos / 2) ∧ Real.log (Lcos / 2) < 142) ∧
+    (3.0e57 < 0.01 * Lcos / Real.log (Lcos / 2) ∧ 0.01 * Lcos / Real.log (Lcos / 2) < 3.2e57) := by
+  obtain ⟨h1, h2⟩ := Lcos_tight
+  have h204 : (0 : ℝ) < 2 ^ 204 := by positivity
+  have hy0 : 0 < Lcos / 2 ^ 204 := div_pos Lcos_pos h204
+  have hy : Lcos / 2 = Lcos / 2 ^ 204 * 2 ^ 203 := by
+    rw [show (2 : ℝ) ^ 204 = 2 * 2 ^ 203 by norm_num]
+    field_simp
+  have hlog : Real.log (Lcos / 2) = Real.log (Lcos / 2 ^ 204) + 203 * Real.log 2 := by
+    rw [hy, Real.log_mul hy0.ne' (by positivity), Real.log_pow]
+    push_cast
+    ring
+  have ylo : 1.699 < Lcos / 2 ^ 204 := by
+    rw [lt_div_iff₀ h204]
+    calc (1.699 : ℝ) * 2 ^ 204 < 4.3686e61 := by norm_num
+      _ < Lcos := h1
+  have yhi : Lcos / 2 ^ 204 < 1.7 := by
+    rw [div_lt_iff₀ h204]
+    calc Lcos < 4.3687e61 := h2
+      _ < 1.7 * 2 ^ 204 := by norm_num
+  have l1 := Real.one_sub_inv_le_log_of_pos hy0
+  have l2 := Real.log_le_sub_one_of_pos hy0
+  have hinv : (Lcos / 2 ^ 204)⁻¹ < 1 / 1.699 := by
+    rw [inv_eq_one_div]
+    exact one_div_lt_one_div_of_lt (by norm_num) ylo
+  have t1 := Real.log_two_gt_d9
+  have t2 := Real.log_two_lt_d9
+  have L1 : 141.1 < Real.log (Lcos / 2) := by
+    rw [hlog]
+    have : (1 : ℝ) - 1 / 1.699 + 203 * 0.6931471803 > 141.1 := by norm_num
+    linarith
+  have L2 : Real.log (Lcos / 2) < 141.41 := by
+    rw [hlog]
+    have : (1.7 : ℝ) - 1 + 203 * 0.6931471808 < 141.41 := by norm_num
+    linarith
+  have hpos : 0 < Real.log (Lcos / 2) := by linarith
+  refine ⟨⟨by linarith, by linarith⟩, ?_, ?_⟩
+  · rw [lt_div_iff₀ hpos]
+    nlinarith
+  · rw [div_lt_iff₀ hpos]
+    nlinarith
+
 /-- **The ceiling from the horizon**: `2²⁰⁴ < L_cos < 2²⁰⁵`. -/
 theorem ceiling_cos : (2 : ℝ) ^ 204 < Lcos ∧ Lcos < 2 ^ 205 := by
   obtain ⟨h1, h2⟩ := Lcos_sq_bounds
@@ -489,10 +550,11 @@ theorem average_block : 3.35 * (2 : ℝ) ^ 203 < Lcos ∧ Lcos < 3.45 * (2 : ℝ
   have a2 : (4.3687e61 : ℝ) < 3.45 * (2 : ℝ) ^ 203 := by norm_num
   exact ⟨a1.trans h1, h2.trans a2⟩
 
-/-- **The missing joint outcomes above the ceiling** (Sec. IV.A, Appendix A): a state of `N`
-qubits in which all `2^N` joint outcomes occur cannot be held once `2^N > L`, and at least
-`2^N − L` of its outcomes are missing, the fraction `1 − L/2^N`: `0.15` at `N = 205` and `0.58`
-at `N = 206` for `L_cos`, certified as `0.149 < 1 − L_cos/2²⁰⁵ < 0.151` and
+/-- **The missing joint outcomes above the ceiling** (Sec. IV.A, Appendix A): a random state of
+`N` qubits, in which every joint outcome occurs and the last qubit's conditional states all
+differ, cannot be held once `2^N > L` (`Main.random_state_not_held`), and at least `2^N − L` of
+its outcomes are missing (`Main.outcomes_missing`), the fraction `1 − L/2^N`: `0.15` at
+`N = 205` and `0.58` at `N = 206` for `L_cos`, certified as `0.149 < 1 − L_cos/2²⁰⁵ < 0.151` and
 `0.575 < 1 − L_cos/2²⁰⁶ < 0.5755`. -/
 theorem missing_fraction :
     (0.149 < 1 - Lcos / 2 ^ 205 ∧ 1 - Lcos / 2 ^ 205 < 0.151) ∧
@@ -533,8 +595,8 @@ carries the probability `f + (1 − f) ln(1 − f)`, which with `1 − f = y/2^k
 `1 − (y/2^k)(1 − ln(y/2^k))`, and the overlap of the register's state with the random state is at
 most the rest, `(y/2^k)(1 − ln(y/2^k))`.  Certified here: the lightest `15%` carry `1.2%`
 (`0.0118 < 1 − y + y ln y < 0.0120`), the lightest `58%` carry `21%`
-(`0.2110 < 1 − y/2 + (y/2) ln(y/2) < 0.2120`), and the bounds on the return are `0.988` at `205`,
-`0.79` at `206`, `0.54` at `207` and `0.12` at `210` qubits (the values are `0.98807`, `0.78847`,
+(`0.2110 < 1 − y/2 + (y/2) ln(y/2) < 0.2120`), and the bounds on the return are `0.989` at `205`,
+`0.79` at `206`, `0.55` at `207` and `0.13` at `210` qubits (the values are `0.98807`, `0.78847`,
 `0.54146` and `0.12289`).  The logarithm is bounded by six terms of the series of `ln(1 − x)` at
 `x = 1 − y` (`Real.abs_log_sub_add_sum_range_le`), with `y` from `Lcos_tight`. -/
 theorem porter_thomas_bound :
@@ -545,7 +607,7 @@ theorem porter_thomas_bound :
     (0.9875 < Lcos / 2 ^ 205 * (1 - Real.log (Lcos / 2 ^ 205)) ∧
       Lcos / 2 ^ 205 * (1 - Real.log (Lcos / 2 ^ 205)) < 0.9885) ∧
     (0.785 < Lcos / 2 ^ 206 * (1 - Real.log (Lcos / 2 ^ 206)) ∧
-      Lcos / 2 ^ 206 * (1 - Real.log (Lcos / 2 ^ 206)) < 0.795) ∧
+      Lcos / 2 ^ 206 * (1 - Real.log (Lcos / 2 ^ 206)) < 0.79) ∧
     (0.535 < Lcos / 2 ^ 207 * (1 - Real.log (Lcos / 2 ^ 207)) ∧
       Lcos / 2 ^ 207 * (1 - Real.log (Lcos / 2 ^ 207)) < 0.545) ∧
     (0.115 < Lcos / 2 ^ 210 * (1 - Real.log (Lcos / 2 ^ 210)) ∧
@@ -651,7 +713,8 @@ theorem ceiling_margins :
 per ring in place of one, Eq. (cell) carries `s ln 2`, `ℓ_c = √(πs ln 2) ℓ_P` and `L = L_cos/√s`,
 so `2²⁰⁴ ≤ L < 2²⁰⁵` exactly when `(L_cos/2²⁰⁵)² < s ≤ (L_cos/2²⁰⁴)²`; the two bounds are `0.7218`
 and `2.887`, certified as `0.72175 < (L_cos/2²⁰⁵)² < 0.7218` and `2.8869 < (L_cos/2²⁰⁴)² < 2.8872`.
-One bit (`s = 1`), one nat (`s = 1/ln 2 = 1.44`) and two bits all give `204`. -/
+One bit (`s = 1`), one nat (`s = 1/ln 2 = 1.44`) and two bits all give `204`.  The cell and `L`
+with `s` bits per ring, from Eq. (G) and Eq. (Lambda), are `Main.cell_and_L_bits`. -/
 theorem ceiling_entropy_range :
     (0.72175 < (Lcos / 2 ^ 205) ^ 2 ∧ (Lcos / 2 ^ 205) ^ 2 < 0.7218) ∧
     (2.8869 < (Lcos / 2 ^ 204) ^ 2 ∧ (Lcos / 2 ^ 204) ^ 2 < 2.8872) ∧
@@ -929,7 +992,8 @@ theorem horizon_counts :
       _ < (3.35e122 : ℝ) := by norm_num
 
 /-- The chain's entropy for these inputs is the same number: `(L²/4) ln 2 = πR_Λ²/ℓ_P²`
-(`Reg.entropy_quarter`). -/
+(`Reg.entropy_quarter`).  The statement unfolds the definitions `Reg.Shor` and `Reg.Rhor` at the
+register `reg`, whose `L` is `Lcos`: a definition unfolded, not a result. -/
 theorem reg_entropy : reg.Shor = Lcos ^ 2 / 4 * Real.log 2 := by
   simp only [Reg.Shor, Reg.Rhor, reg, Reg.ln2_def]
 
@@ -1156,9 +1220,10 @@ theorem sun_counts :
 radius `R_Λ` at today's mean density, `Ω_m = 0.315` of the critical density `3H₀²/8πG`, is
 `M = Ω_m H₀² R_Λ³/2G`, so with `R_Λ² = c²/H₀²Ω_Λ` its `GM/c²R_Λ = Ω_m/2Ω_Λ = 0.23`, beyond the
 Nariai limit `1/3√3 = 0.19` up to which the Schwarzschild–de Sitter solution has a horizon
-(`Reg.sds_outer_horizon` asks for `13 GM/c² < R_Λ`): it is not a mass at rest inside a static
-horizon, Eq. (SM) does not apply to it, and the count of Sec. II is that of the horizon of the
-solution without a mass. -/
+(`Reg.horizon_limit`, `Main.horizon_limit_ratio`; `cosmic_mass_no_horizon` concludes that this
+mass, read as one, has no horizon): it is not a mass at rest inside a static horizon, Eq. (SM)
+does not apply to it, and the count of Sec. II is that of the horizon of the solution without a
+mass. -/
 theorem cosmic_mass_beyond_nariai :
     (1.95e42 < 1e12 * (GMs₀ / G₀) ∧ 1e12 * (GMs₀ / G₀) < 2.05e42) ∧
     (1.345e50 < 1e12 * αs ∧ 1e12 * αs < 1.355e50) ∧
@@ -1199,6 +1264,37 @@ theorem cosmic_mass_beyond_nariai :
     rw [e, RL_sq]
     field_simp
   · linarith
+
+/-- **The matter of the universe, counted as one mass, has no horizon** (Sec. IV.D: "Even counted as
+one, it would lie beyond the limit up to which the solution has a horizon at all (Appendix A)").
+The matter of a ball of radius `R_Λ` at today's mean density, `M = Ω_m H₀²R_Λ³/2G` with
+`Ω_m = 0.315`, read as one mass at rest, has no horizon in the Schwarzschild–de Sitter solution with
+`Λ = 3/R_Λ²`: no radius `r > 0` at which `f(r)` vanishes.  The proof is `Reg.horizon_limit` with
+`GM/c²R_Λ = Ω_m/2Ω_Λ = 0.23 > 1/3√3` (`cosmic_mass_beyond_nariai`).  Reading the matter as one mass
+is the paper's supposition ("Even counted as one"); the statement does not say that the universe is
+such a mass.  It takes no premise. -/
+theorem cosmic_mass_no_horizon :
+    ¬ ∃ r, 0 < r ∧ reg.fSdS G₀ (0.315 * H₀ ^ 2 * RL ^ 3 / (2 * G₀)) (3 / RL ^ 2) r = 0 := by
+  obtain ⟨-, -, -, -, h5, -, -, h8⟩ := cosmic_mass_beyond_nariai
+  have hR := RL_pos
+  have hM : (0 : ℝ) < 0.315 * H₀ ^ 2 * RL ^ 3 / (2 * G₀) := by positivity
+  rw [reg.horizon_limit G₀ _ (3 / RL ^ 2) (by norm_num) hM (by positivity)]
+  intro h
+  have hc : reg.c = c₀ := rfl
+  rw [hc] at h
+  set x := 0.315 * H₀ ^ 2 * RL ^ 3 / (2 * G₀) * G₀ / (c₀ ^ 2 * RL) with hx
+  have e : 9 * (3 / RL ^ 2) * (G₀ * (0.315 * H₀ ^ 2 * RL ^ 3 / (2 * G₀)) / c₀ ^ 2) ^ 2 =
+      27 * x ^ 2 := by
+    rw [hx]; field_simp; ring
+  rw [e] at h
+  have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hlt : 1 / (3 * Real.sqrt 3) < x := by rw [h5]; exact h8
+  have hx0 : 0 < 1 / (3 * Real.sqrt 3) := by positivity
+  have hsq : (1 / (3 * Real.sqrt 3)) ^ 2 < x ^ 2 := pow_lt_pow_left₀ hlt hx0.le two_ne_zero
+  have e2 : (1 / (3 * Real.sqrt 3)) ^ 2 = 1 / 27 := by
+    rw [div_pow, mul_pow, hs3]; norm_num
+  rw [e2] at hsq
+  linarith
 
 /-- The chain's entropy removed by the Sun, `Lα = 2πM☉cR_Λ/ℏ` (`Reg.entropy_removed`), for these
 inputs. -/
@@ -2188,7 +2284,8 @@ hold the matter `R_hor u` in all, with `R_hor = L²/4` their number (`Reg.Rhor`)
 matter that a string holds on average (`Reg.matter`) at the strings' mean energy
 `k_BT_dS = E_c/L`.  The first part: that is the matter inside the horizon,
 `E_Λ(1 − ln 2)/ln 2 = 0.44×10⁷⁰ J` (`energy_inside_horizon`).  The second and third parts: a
-body of `10¹¹M_⊙` has `Mc²/(R_hor u) = 4.0×10⁻¹²`.  That fraction of `u` is the body's part of
+body of `10¹¹M_⊙` has `Mc²/(R_hor u) = 4.0×10⁻¹²`.  To leading order in `1/L`, the order of the
+count `R_hor`, that fraction of `u` is the body's part of
 the mean, which the count of Sec. IV.C takes from `u` for the string's own matter
 (`Reg.ownMatter`) and the paper neglects (`Sources.Approx.share_amplitude`, with
 `Main.share_leading_order` and `Main.law_whole_bits` for what the neglect changes).
@@ -2307,7 +2404,8 @@ theorem zero_gravity_radius (rz : ℝ) (hrz : 0 < rz)
 deep regime
 when `M < ((1 − ln 2)/2 ln 2)³ c²R_Λ/G` (`Reg.zero_gravity_mass`), which is `1.2×10²¹ M☉`, above any
 cluster; for these inputs, every mass up to `10¹⁶ M☉` has
-`r_z < (1 − ln 2)R_Λ/(2 ln 2)`. -/
+`r_z < (1 − ln 2)R_Λ/(2 ln 2)`; that the acceleration there is below `a₀/40` is
+`zero_gravity_deep`. -/
 theorem zero_gravity_masses :
     (1.2e21 * (GMs₀ / G₀) < κ0 ^ 3 * (c₀ ^ 2 * RL / G₀) ∧
       κ0 ^ 3 * (c₀ ^ 2 * RL / G₀) < 1.25e21 * (GMs₀ / G₀)) ∧
@@ -2344,6 +2442,63 @@ theorem zero_gravity_masses :
     have : (1e16 : ℝ) * (GMs₀ / G₀) < 1.2e21 * (GMs₀ / G₀) := by norm_num
     linarith
   exact key hM'
+
+/-- **Far below `a₀` at the zero-gravity radius** (Sec. IV.D: "That acceleration is below `a₀`
+whenever `r_z < (1 − ln 2)R_Λ/2 ln 2 = 0.22R_Λ`, and far below it for any galaxy, group, or
+cluster").  For these inputs, every mass up to `10¹⁶ M☉` has at the radius `r_z` with
+`r_z³ = GMR_Λ²/c²` (`Main.zero_gravity`) the acceleration `c²r_z/R_Λ² < a₀/40`, so that
+`h = √((c²r_z/R_Λ²)/a₀) ≤ 1/2` there, the case of `Main.deep_limit`.  The bound `1/40` leaves
+room: at `10¹⁶ M☉` the ratio is about `1/50`, which the statement does not certify.  The
+proof takes the certified bound `1.2×10²¹ M☉ < κ₀³c²R_Λ/G` of `zero_gravity_masses` and compares
+cubes, with `a₀ = κ₀c²/R_Λ`.  A radius `r_z ≤ 0` meets both parts at once, so the statement
+takes no condition `r_z > 0`.  `Main.pull_at_balance` and `Main.pull_beyond_balance` take
+`h ≤ 1/2` at `r_z`. -/
+theorem zero_gravity_deep :
+    ∀ M rz : ℝ, M ≤ 1e16 * (GMs₀ / G₀) → rz ^ 3 = G₀ * M * RL ^ 2 / c₀ ^ 2 →
+      c₀ ^ 2 * rz / RL ^ 2 < a0v / 40 ∧ Real.sqrt (c₀ ^ 2 * rz / RL ^ 2 / a0v) ≤ 1 / 2 := by
+  pi_ln2
+  have hR := RL_pos
+  have hk0 : 0 < κ0 := by unfold κ0; have := Real.log_two_lt_d9; apply div_pos <;> linarith
+  have hlo := zero_gravity_masses.1.1
+  have hG0 : (0 : ℝ) < G₀ := by norm_num
+  have hk : 1.2e21 * GMs₀ < κ0 ^ 3 * (c₀ ^ 2 * RL) := by
+    have h := mul_lt_mul_of_pos_right hlo hG0
+    have e1 : (1.2e21 : ℝ) * (GMs₀ / G₀) * G₀ = 1.2e21 * GMs₀ := by norm_num
+    have e2 : κ0 ^ 3 * (c₀ ^ 2 * RL / G₀) * G₀ = κ0 ^ 3 * (c₀ ^ 2 * RL) := by field_simp
+    linarith
+  have ha0 : a0v = κ0 * c₀ ^ 2 / RL := by unfold a0v κ0; field_simp
+  have ha0p : 0 < a0v := by rw [ha0]; positivity
+  intro M rz hM h3
+  have hacc : c₀ ^ 2 * rz / RL ^ 2 < a0v / 40 := by
+    rcases le_or_gt rz 0 with hz | hrz
+    · have : c₀ ^ 2 * rz / RL ^ 2 ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by norm_num) hz)
+          (by positivity)
+      linarith
+    have hrlt : rz < κ0 * RL / 40 := by
+      apply lt_of_pow_lt_pow_left₀ 3 (by positivity)
+      rw [h3]
+      have hc : (0 : ℝ) < c₀ ^ 2 := by norm_num
+      rw [div_lt_iff₀ hc]
+      have e1 : G₀ * M * RL ^ 2 ≤ 1e16 * GMs₀ * RL ^ 2 := by
+        have h1 := mul_le_mul_of_nonneg_left hM hG0.le
+        have e : G₀ * (1e16 * (GMs₀ / G₀)) = 1e16 * GMs₀ := by norm_num
+        rw [e] at h1
+        exact mul_le_mul_of_nonneg_right h1 (sq_nonneg RL)
+      have e2 : 1e16 * GMs₀ * RL ^ 2 < (κ0 * RL / 40) ^ 3 * c₀ ^ 2 := by
+        have : (κ0 * RL / 40) ^ 3 * c₀ ^ 2 = RL ^ 2 * (κ0 ^ 3 * (c₀ ^ 2 * RL)) / 64000 := by
+          ring
+        rw [this]
+        have hR2 : 0 < RL ^ 2 := by positivity
+        nlinarith
+      linarith
+    rw [ha0, div_lt_iff₀ (by positivity)]
+    have : κ0 * c₀ ^ 2 / RL / 40 * RL ^ 2 = c₀ ^ 2 * (κ0 * RL / 40) := by field_simp
+    rw [this]
+    exact mul_lt_mul_of_pos_left hrlt (by positivity)
+  refine ⟨hacc, ?_⟩
+  rw [Real.sqrt_le_left (by norm_num), div_le_iff₀ ha0p]
+  linarith
 
 /-- **The 123 orders are `L²`** (Table I, Sec. IV.D): the Planck density `c⁷/ℏG²`, the quantum field
 theory estimate of the vacuum energy density, is `4.6×10¹¹³ J/m³`, the paper's `10¹¹³`; it exceeds

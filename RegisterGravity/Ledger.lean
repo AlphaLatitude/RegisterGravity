@@ -2,206 +2,203 @@ import RegisterGravity
 
 /-! # The axiom ledger
 
-For every main theorem, the axioms its proof depends on.  A physical input is never an axiom
-here: a thermodynamic input, Sec. II's definition of energy, or a theorem of geometry is a named hypothesis in
-the statement of the theorem that uses it, and so is the thesis of the paper where it is applied:
-that the energy inside the horizon is the strings' and nothing else's (`hin` of
-`Reg.vacuum_share`; Postulate 1's first sentence, every physical quantity defined by qubits,
+For every main theorem, the axioms its proof depends on.  A physical input is never an axiom here: a
+thermodynamic input, Sec. II's definition of energy, or a theorem of geometry is a named hypothesis
+in the statement of the theorem that uses it, and so is the thesis of the paper where it is applied:
+that the energy inside the horizon is the strings' and nothing else's (`hin` of `Reg.vacuum_share`;
+Postulate 1's first sentence, every physical quantity defined by qubits,
 `Sources.P1.energy_inside_strings`), that a body's energy is held by the strings that carry its
-information (`Sources.P1.energy_in_carriers`).  So are the paper's applications of the
-postulates to a body's share at a string: that mass energy is found in the bits of its cells and
-adds over cells (`Sources.P1.mass_in_bits`), the same in every cell
-(`Sources.P2.cells_hold_alike`), that the count sets the body's mean share and the string's own
-matter, the strings' mean matter less the body's part of it (`Reg.ownMatter`), on all the bits
-of the one string on which
-the count is made (`Sources.P1.string_matter_in_bits`), that the share fills whole bits of
-the string, with the amplitude of those bits against that of the rest of the string's bits,
-which hold the string's own matter (`Sources.P1.share_bits`), that the share
-reaches the string in equal parts, one per tick for each of the string's `L` bits, which add as
-amplitudes (`Sources.P1.share_in_parts`), that the body's energy on a string changes the
-string's phase and the body's together, so that the string's phase changes by the body's change
-and by the turn of the rest of its energy in one sense or the other
-(`Sources.P1.phase_with_body`), and that the string carries the body's information when the
-tick keeps its phase against the body's (`Sources.P1.carriers_hold_phase`,
-`Law.keepsAgainstBody`).  From the first four and the bits as the possible outcomes
-(`Sources.P1.ring_bits_alike`) the files derive the exact amplitude of the share, at every
-share (`Main.share_amplitude`, with `Law.mass_counts_bits`,
-`Law.mass_of_cells`, `Law.filled_bits` and `Law.fills_exists`); the paper's `h = √(E/u)`, with `u`
-the matter that a string holds on average, is that amplitude to leading order in `1/L`, with the
-body's part of `u` neglected, the body's fraction of all the matter inside the horizon
-(`Numerics.body_fraction`),
-a named step with its error bounded in `h` (`Sources.Approx.share_amplitude`, `Law.share_leading_order`,
-`Main.share_leading_order`) and in the law (`Main.law_whole_bits`, with
-`Law.carriers_fraction_mono`, `Law.one_sub_exp_concave` and `Law.law_whole_bits`); the results
-of the law take the step; and `Law.share_bits_model` shows that the premises can
-hold at once.  Up to v18-69 the files took `h = √(E/u)` as one premise,
+information (`Sources.P1.energy_in_carriers`).  So are the paper's applications of the postulates to
+a body's share at a string: that mass energy is found in the bits of its cells and adds over cells
+(`Sources.P1.mass_in_bits`), the same in every cell (`Sources.P2.cells_hold_alike`), that the count
+sets the body's mean share and the string's own matter, the strings' mean matter less the body's
+part of it (`Reg.ownMatter`), on all the bits of the one string on which the count is made
+(`Sources.P1.string_matter_in_bits`), that the share fills whole bits of the string, with the
+amplitude of those bits against that of the rest of the string's bits, which hold the string's own
+matter (`Sources.P1.share_bits`), that the share reaches the string in equal parts, one per tick for
+each of the string's `L` bits, which add as amplitudes (`Sources.P1.share_in_parts`), that the
+body's energy on a string changes the string's phase and the body's together, so that the string's
+phase changes by the body's change and by the turn of the rest of its energy one way or the
+other (`Sources.P1.phase_with_body`), and that the string carries the body's information when the
+tick keeps its phase against the body's (`Sources.P1.carriers_hold_phase`, `Law.keepsAgainstBody`).
+From the first four and the bits as the possible outcomes (`Sources.P1.ring_bits_alike`) the files
+derive the exact amplitude of the share, at every share (`Main.share_amplitude`, with
+`Law.mass_counts_bits`, `Law.mass_of_cells`, `Law.filled_bits` and `Law.fills_exists`); the paper's
+`h = √(E/u)`, with `u` the matter that a string holds on average, is that amplitude to leading order
+in `1/L`, with the body's part of `u` neglected, the body's fraction of all the matter inside the
+horizon (`Numerics.body_fraction`), a named step with its error bounded in `h`
+(`Sources.Approx.share_amplitude`, `Law.share_leading_order`, `Main.share_leading_order`) and in the
+law (`Main.law_whole_bits`, with `Law.carriers_fraction_mono`, `Law.one_sub_exp_concave` and
+`Law.law_whole_bits`); the results of the law take the step; and `Law.share_bits_model` shows that
+the premises can hold at once.  Up to v18-69 the files took `h = √(E/u)` as one premise,
 `Sources.P1.share_amplitude`.  Up to v18-72 the count set the strings' mean matter alone on the
-string's bits and ended at a share `E = u`, and for a larger share the files took `h = √(E/u)`
-as a condition (`Sources.Condition.same_scale`), which is gone.
-From the
-change of the string's phase with the body's, the share's parts per tick, the rule of the phase
-and the spread of the strings' energies the files derive the rule of Sec. IV.C that they took
-as a premise up to v18-68 (`Main.carriers_exact`, with `Law.keepsAgainstBody_either`,
-`Law.steady_phase_all_turns`, `Reg.carriers_fraction` and `Reg.carriers_rule_iff`); its leading order in `1/L` is a named
-step with its error bounded (`Sources.Approx.carriers_leading`, `Main.carriers_leading_order`,
-`Main.law_bounds`), and the namespace `Sources.Open` holds no premise.  `Carriers.lean` also
-follows the phase of a unit state through one tick, at every phase.  Where the added amplitude
-is smaller than the size of the sine of the turn, `ε < |sin Δ|`, the phase moves in one sense at
-every tick (`Law.phase_slips`).  Inside the range, away from its edge, where `|sin Δ| < ε` and
-`cos Δ > 0`, the tick keeps the phase `φ₀ = arcsin(sin Δ/ε)` and the
-phase `π − φ₀` (`Law.kept_phases`); from every other phase the phase moves toward `φ₀`
-(`Law.phase_drawn`) without passing it (`Law.tick_between`), the repeated tick converges to
-`φ₀` (`Law.tick_converges`), and a small gap shrinks per tick by the factor
-`cos Δ/(cos Δ + ε cos φ₀)` (`Law.tick_contracts`).  For a string of the register, whose free
+string's bits and ended at a share `E = u`, and for a larger share the files took `h = √(E/u)` as a
+condition (`Sources.Condition.same_scale`), which is gone.  From the change of the string's phase
+with the body's, the share's parts per tick, the rule of the phase and the spread of the strings'
+energies the files derive the rule of Sec. IV.C that they took as a premise up to v18-68
+(`Main.carriers_exact`, with `Law.keepsAgainstBody_either`, `Law.steady_phase_all_turns`,
+`Reg.carriers_fraction` and `Reg.carriers_rule_iff`); its leading order in `1/L` is a named step
+with its error bounded (`Sources.Approx.carriers_leading`, `Main.carriers_leading_order`,
+`Main.law_bounds`), and the namespace `Sources.Open` holds no premise.  `Carriers.lean` also follows
+the phase of a unit state through one tick, at every phase.  Where the added amplitude is smaller
+than the size of the sine of the turn, `ε < |sin Δ|`, the phase moves one way at every tick
+(`Law.phase_slips`).  Inside the range, away from its edge, where `|sin Δ| < ε` and `cos Δ > 0`, the
+tick keeps the phase `φ₀ = arcsin(sin Δ/ε)` and the phase `π − φ₀` (`Law.kept_phases`); from every
+other phase the phase moves toward `φ₀` (`Law.phase_drawn`) without passing it (`Law.tick_between`),
+the repeated tick converges to `φ₀` (`Law.tick_converges`), and a small gap shrinks per tick by the
+factor `cos Δ/(cos Δ + ε cos φ₀)` (`Law.tick_contracts`).  For a string of the register, whose free
 tick turns its phase by `Et_c/ℏ` and adds the amplitude `h/L`, `Reg.phase_under_tick` and
 `Main.phase_under_tick` state both cases: where the added amplitude is smaller than the size of the
-sine of the turn, `ε < |sin Δ|`, the phase moves in the same sense at every tick, and inside the
-range, away from its edge, the repeated tick converges to a kept phase.  Neither case covers
-the edge of the range, `|sin Δ| = ε` with `cos Δ > 0`, where the tick keeps a phase and no
-convergence is stated, or the turns within `arcsin ε` of an odd number of half turns, which are
-outside the range and where the tick keeps no phase (`Law.keepsPhase_iff_kept`).  The string's global phase changes per tick by
-the body's change and by the turn of the rest of its energy, in one sense or the other
-(`Sources.P1.phase_with_body`), so the body's change drops out of the tick
-(`Law.tick_against_body`, `Law.kept_against_body`): the string parts from the body by
-`E_st_c/ℏ` per tick in one sense or the other, with `E_s` the rest of its energy, and keeps a
-phase against the body exactly when the tick with that turn keeps a phase, whichever way it
-turns (`Main.slip_against_body`, `Law.keepsAgainstBody_either`, `Law.keepsPhase_neg`,
-`Law.keepsPhaseAt_neg`).  Under the ticks the string's phase against the body follows the
-repeated tick of that turn alone, whatever the body's changes are
-(`Law.tickPhase_against_body`, `Law.ticks_against_body`), so where the added amplitude is smaller than
-the size of the sine of the slip, `ε < |sin(E_st_c/ℏ)|`, it moves in the same sense at every
-tick, and inside the range, away from its edge, the ticks draw it to a kept phase
-(`Main.phase_against_body`).  `Qubit.lean` holds the quantum
-mechanics of one qubit
-that the energy of a free string and the bit per ring rest on: the two outcomes of a free string's
-qubit are its two senses, and the free tick keeps each string of one sense up to one and the same
-phase (the field `hsense` of `Qubit.Tick`, Sec. II's sentence: the shift leaves a string of one
-sense as it is up to its global phase, Postulate 1, and that phase changes alike in either sense,
-since no law depends on the ring's direction, Postulate 2): the two senses have one energy, and the
-tick, a linear map, is that one factor on all the string's states (`Qubit.eq_diagonal_of_keeps`,
-`Qubit.Tick.phase_unique`); the factor is a phase, a global phase being a factor of modulus one
-(`Qubit.Tick.norm_scalar`), and any factor `e^{−iθ}` is the factor of a tick (`Qubit.Tick.ofPhase`);
-the Gibbs distribution at the horizon's temperature gives the strings the mean energy `k_BT_dS`
-(`Law.gibbsMean_eq`, `Reg.string_energy`), Sec. II's definition of energy then makes the tick of that energy
-the factor `e^{−i/L}` (`Reg.string_tick`), and a string's heat is `ln 2` of the mean energy, the
-vacuum's part, with the rest matter (`Reg.string_split`, `Reg.vacuum_share`); every state of a free string has one
-energy, the two senses included, so its thermal state is half the identity, which gives the
-outcome `1` the probability `1/2` (`Qubit.Tick.bornProb_state`) and holds one bit, the sense bit
-(`Main.string_one_bit`); a string's state, Eq. (qubit) with the share of its bits as the probability of `1` and its position as
-the phase (Postulate 1, Eq. (raqm), `Qubit.stringState`), gives `1` the probability of that share
-(`Qubit.share_stringState`), so under any mixture of strings the expected share is the Born
-probability of `1` in the mixture (`Qubit.expected_share`), and half the bits of a string in the
-thermal state are 1s on average (`Qubit.half_bits_thermal`, with `Qubit.half_bits_model`).  The strings of a sphere are counted ring by
-ring (`Bridge.sphere_strings`): with the largest rings drawn as great circles of the
-three-sphere, averaged over the sphere's position, by Archimedes' hat-box theorem in four
-dimensions (`HatBox.hatBox`).  The drawing is derived from the rings as closed geodesics of space
-(`Bridge.sphere_strings_deSitter`, `Geodesics.lean`), and so is `Λ > 0`.  That a largest ring
-is a closed geodesic of space, made of its cells as segments of length `ℓ_c`, the last sentence of
-Postulate 2, is the hypothesis they take: by
-itself for the drawing, and in the chain through the admissible drawings (`Symmetry.admissible`) of the
-rings of the space at an instant (`Space.SliceIsQubits`) and the rings through the observer's cell
-drawn in that space, with Sec. II's cell as a place on them and the same opposite cell halfway
-around each (`Space.RingsDrawn`, `Sources.P2.rings_drawn`).  `Bridge.sphere_strings_model` shows that it can be
-met.  It matches the register on pairs of cells: two
-cells that are neither equal nor opposite lie on exactly one largest ring (Postulate 2), and two
-points of space that are neither equal nor antipodal lie on exactly one geodesic
-(`TwoCells.geodesic_through_two`).
-Averaged over the rotations `x ↦ φ⁻¹(qφ(x))` of the drawing, with `q` a unit quaternion and `φ`
-an isometry of the space onto `ℍ`, the count about any point is the average, exactly, in any
-four-dimensional space (`Center.strings_rotation_mean_of`, `Center.sphere_strings_centered_of`,
+sine of the turn, `ε < |sin Δ|`, the phase moves the same way at every tick, and inside the
+range, away from its edge, the repeated tick converges to a kept phase.  Neither case covers the
+edge of the range, `|sin Δ| = ε` with `cos Δ > 0`, where the tick keeps a phase and no convergence
+is stated, or the turns within `arcsin ε` of an odd number of half turns, which are outside the
+range and where the tick keeps no phase (`Law.keepsPhase_iff_kept`).  The string's global phase
+changes per tick by the body's change and by the turn of the rest of its energy, one way or the
+other (`Sources.P1.phase_with_body`), so the body's change drops out of the tick
+(`Law.tick_against_body`, `Law.kept_against_body`): the string parts from the body by `E_st_c/ℏ` per
+tick one way or the other, with `E_s` the rest of its energy, and keeps a phase against the
+body exactly when the tick with that turn keeps a phase, whichever way it turns
+(`Main.slip_against_body`, `Law.keepsAgainstBody_either`, `Law.keepsPhase_neg`,
+`Law.keepsPhaseAt_neg`).  Under the ticks the string's phase against the body follows the repeated
+tick of that turn alone, whatever the body's changes are (`Law.tickPhase_against_body`,
+`Law.ticks_against_body`), so where the added amplitude is smaller than the size of the sine of the
+slip, `ε < |sin(E_st_c/ℏ)|`, it moves the same way at every tick, and inside the range, away
+from its edge, the ticks draw it to a kept phase (`Main.phase_against_body`).  `Qubit.lean` holds
+the quantum mechanics of one qubit that the energy of a free string rests on: the free tick of
+either sense takes a string's state to a factor of modulus one times the state of the string that
+the shift has moved one cell (the field `hfree` of `Qubit.Tick`, Postulate 1's tick clause for a
+free string), and the tick of one sense, described with the ring reversed, is the tick of the
+other (the field `hdir`, Postulate 2's clause on directions, with `Strings.own_reverse`); the state
+of the moved string is the state before (`Strings.state_in_step`, `Strings.own_count`), so the tick
+multiplies each state of a string by a factor (`Qubit.Tick.keeps`), and the tick being linear, it
+multiplies every state by one factor (`Qubit.eq_diagonal_of_keeps`, `Qubit.Tick.one_factor`), the
+same in either sense (`Qubit.Tick.same_factor`; `Main.free_tick_factor` adds that the energy of
+either sense is the energy of that factor); that factor, read off the matrix, is the factor
+on every state (`Qubit.Tick.factor_spec`), a phase (`Qubit.Tick.norm_factor`), the tick is that
+factor times the identity (`Qubit.eq_smul_one_of_keeps`, `Qubit.Tick.eq_smul_one`), and the two
+senses have one factor and one energy (`Qubit.Tick.factor_eq`, `Qubit.Tick.energy_eq`); any factor
+`e^{−iθ}` is the factor of a tick (`Qubit.Tick.ofPhase`); the Gibbs distribution at the horizon's
+temperature gives the strings the mean energy `k_BT_dS` (`Law.gibbsMean_eq`, `Reg.string_energy`),
+Sec. II's definition of energy then makes the tick of that energy the factor `e^{−i/L}`
+(`Reg.string_tick`), and a string's heat is `ln 2` of the mean energy, the vacuum's part, with the
+rest matter (`Reg.string_split`, `Reg.vacuum_share`); the two senses of a free string have one
+energy, so in the thermal state over them either has the Gibbs weight `1/2`
+(`Entropy.gibbs_two_equal`) and the string holds one bit (`Main.string_one_bit`); a string's state,
+Eq. (qubit) with the share of its bits as the probability of `1` and its position against another
+string as the phase (Postulate 1, Eq. (raqm), `Qubit.stringState`), gives `1` the probability of
+that share (`Qubit.share_stringState`).  The
+strings of a sphere are counted ring by ring (`Bridge.sphere_strings`): with the largest rings drawn
+as great circles of the three-sphere, averaged over the sphere's position, by Archimedes' hat-box
+theorem in four dimensions (`HatBox.hatBox`).  The drawing is derived from the rings as closed
+geodesics of space (`Bridge.sphere_strings_deSitter`, `Geodesics.lean`), and so is `Λ > 0`.  That a
+largest ring is a closed geodesic of space, made of its cells as segments of length `ℓ_c`, the last
+sentence of Postulate 2, is the hypothesis they take: by itself for the drawing, and in the chain
+through the admissible drawings (`Symmetry.admissible`) of the rings of the space at an instant
+(`Space.SliceIsQubits`) and the rings through the observer's cell drawn in that space, with
+Sec. II's cell as a place on them and the same opposite cell halfway around each
+(`Space.RingsDrawn`, `Sources.P2.rings_drawn`).  `Bridge.sphere_strings_model` shows that it can be
+met.  It matches the register on pairs of cells: two cells that are neither equal nor opposite lie
+on exactly one largest ring (Postulate 2), and two points of space that are neither equal nor
+antipodal lie on exactly one geodesic (`TwoCells.geodesic_through_two`).  Averaged over the
+rotations `x ↦ φ⁻¹(qφ(x))` of the drawing, with `q` a unit quaternion and `φ` an isometry of the
+space onto `ℍ`, the count about any point is the average, exactly, in any four-dimensional space
+(`Center.strings_rotation_mean_of`, `Center.sphere_strings_centered_of`,
 `Center.sphere_strings_of_rings_centered`).  The drawing is no part of the state, since the
-postulates fix the rings, not which great circle each one is, and every physical law and quantity
-is defined by qubits; with every rotation weighted alike, the count about a given body is defined
-as the average over the rotations.  The weighting is derived from Postulate 1's first sentence
-applied to it, the premise `Sources.P1.no_rotation_preferred` of `Main.sphere_strings` and
+postulates fix the rings, not which great circle each one is, and every physical law and quantity is
+defined by qubits; with every rotation weighted alike, the count about a given body is defined as
+the average over the rotations.  The weighting is derived from Postulate 1's first sentence applied
+to it, the premise `Sources.P1.no_rotation_preferred` of `Main.sphere_strings` and
 `Main.observer_count`: the drawing is no part of the register, which holds nothing about a rotation
 of it, so the weighting, read off nothing, is the same at every rotation, which makes it left
 invariant (`Sources.P1.no_rotation_preferred.invariant`); a probability weighting of the rotations
 that following every rotation by a fixed one leaves unchanged is the unit sphere's measure,
 normalized (`Weighting.eq_toSphere_of_invariant`, from the uniqueness of Haar measure on the unit
-quaternions), so the averages over it are those above (`Weighting.integral_normalized`).
-The symmetry of space is derived: a law is a function of the
-register, space is determined by the rings (Postulate 1's first sentence, every physical law and
-quantity defined by qubits: the thesis of the paper), and with two clauses of
-Postulate 2 every law is the same at every place and in every direction, whatever the drawing
-(`Symmetry.laws_same`, `Symmetry.lawAt_same`).  It gives one entropy density on every local horizon
-(`Symmetry.one_density`), and at that density the horizon drawn in by a mass, with the area the
-solution gives it, holds `L_M²/4` bits, and a black hole's horizon holds `L'²/4` bits
-(`Symmetry.massive_horizon_density`, `Symmetry.black_hole_density`): the area law with a mass is
-not a step taken again.  With the state the same at every
-crossing (`Solution.state_same`) and the thesis for the geometry (`hgeom`), it gives a geometry the
-same at every slot (`Solution.geometry_same`, `Solution.geometry_same_slots`).  The Killing–Hopf
-theorem, with every geodesic of the space at an instant closed by a ring (the hypothesis `hclose`),
-makes that space a space form (the hypothesis `hKH`, `Space.SpaceForm`).  Jacobson's step
-(`Einstein.lean`) gives Einstein's equations up to a multiple of the metric
-(`Einstein.eq_smul_eta_of_null`, `Einstein.einstein_up_to_metric`); with the first law for every
-observer, the hypothesis `hfirst`, which gives `∇^a T_ab = 0` (`Einstein.eq_zero_of_timelike`), and
-the contracted Bianchi identity, the hypothesis `hbianchi`, Einstein's equations with one constant
-`Λ`, with matter and without (`Einstein.einstein_equations`, `Einstein.vacuum_of_field_equations`,
+quaternions), so the averages over it are those above (`Weighting.integral_normalized`).  The
+symmetry of space is derived: a law is a function of the register, space is determined by the rings
+(Postulate 1's first sentence, every physical law and quantity defined by qubits: the thesis of the
+paper), and with two clauses of Postulate 2 every law is the same at every place and in every
+direction, whatever the drawing (`Symmetry.laws_same`, `Symmetry.lawAt_same`).  It gives one entropy
+density on every local horizon (`Symmetry.one_density`), and at that density the horizon drawn in by
+a mass, with the area the solution gives it, holds `L_M²/4` bits, and a black hole's horizon holds
+`L'²/4` bits (`Symmetry.massive_horizon_density`, `Symmetry.black_hole_density`): the area law with
+a mass is not a step taken again.  With the state the same at every crossing (`Solution.state_same`)
+and the thesis for the geometry (`hgeom`), it gives a geometry the same at every slot
+(`Solution.geometry_same`, `Solution.geometry_same_slots`).  The Killing–Hopf theorem, with every
+geodesic of the space at an instant closed by a ring (the hypothesis `hclose`), makes that space a
+space form (the hypothesis `hKH`, `Space.SpaceForm`).  Jacobson's step (`Einstein.lean`) gives
+Einstein's equations up to a multiple of the metric (`Einstein.eq_smul_eta_of_null`,
+`Einstein.einstein_up_to_metric`); with the first law for every observer, the hypothesis `hfirst`,
+which gives `∇^a T_ab = 0` (`Einstein.eq_zero_of_timelike`), and the contracted Bianchi identity,
+the hypothesis `hbianchi`, Einstein's equations with one constant `Λ`, with matter and without
+(`Einstein.einstein_equations`, `Einstein.vacuum_of_field_equations`,
 `Solution.vacuum_without_mass`); and Newton's constant with the static weak field, the hypothesis
 `hweak` (`Einstein.newtonian_coefficient`, `Einstein.G_of_clausius`,
 `Solution.jacobson_G_from_sources`), which needs neither.  With the Leibniz rule for a flow, the
 hypothesis `hleib`, the first law moves matter and light on geodesics (`Einstein.flow_geodesic`,
 `Einstein.null_dust_of_current`, `Einstein.null_geodesic`), and on a circular orbit `v² = gr`
 (`Motion.circular_speed`).  About a body at rest, alone, the static, spherically symmetric vacuum
-solution is Schwarzschild–de Sitter (`Schwarzschild.static_vacuum`,
-`Main.schwarzschild_deSitter`), and as its mass grows from zero the Clausius relation on the
-observer's cosmological horizon keeps `Λ` at its value without a mass, `3/R_Λ²`
-(`MassHorizon.lean`, `Reg.lambda_with_mass`, `Main.lambda_with_mass`), so the horizon is drawn in by
-`GM/c²` (`Main.horizon_drawn_in`).  Einstein's constraint gives `3K = Λ` (`hcon`); the slice's
-rings exclude the flat and hyperbolic forms (`Space.slice_sphere`), and with the rings through the
-observer's cell drawn in it (`hdrawn`) they exclude every quotient of the three-sphere, so the space at an
-instant is the three-sphere itself with `Λ = 3/R_Λ²` (`Space.sphere_rings`,
-`Space.cosmological_constant_of_sources`; every link at once in
-`Solution.cosmological_constant_from_sources`, whose hypotheses `Solution.cosmological_constant_model`
-meets together).
-`Pairing.lean` counts what a pairing of strings measured jointly shows (Sec. IV.A): every joint
-frequency is a multiple of one over the number of the positions, no pairing shows more than that
-many joint outcomes, two strings prepared apart are shown exactly only where `L` divides `m₁m₂`
-and are paired within one cell of the product, and every string keeps its own fraction in every
-pairing; the probability of a joint outcome is the product, string by string, of the frequencies
-of its bits on its blocks (`Pairing.freq_chain`); the strings in a pairing, with their blocks'
-phases, are the state whose probabilities the pairing shows (`Pairing.state_of_strings`); a state
-that vanishes outside a set of outcomes overlaps any state by at most the probability that the
-other gives the set (`Pairing.overlap_le`), which bounds the overlap above the ceiling where the
-conditional states all differ (`Main.overlap_bound`, with Postulate 1's possible outcomes for
-the last qubit's conditioned outcomes, `Sources.P1.outcomes_at_positions`) and, with the gates
-as the premise of quantum mechanics (`Sources.QM.gates`), the return of the random circuit
-(`Main.return_bound`).
-`Conditional.lean` counts the conditional states of a product state, of a cluster state, of a
-stabilizer measurement and of a state that depends on the earlier qubits through a count, with
-`Conditional.condState` and, for the stabilizer, `Conditional.stabState`, which is `condState`
-up to a sign (`Conditional.stabState_spec`).  It proves that a product
-state gives the last qubit one conditional state, so that its conditional states do not all
-differ (`Conditional.product_one_state`); that a string with room for its conditional states
-can hold each of them with either bit, so that Postulate 1's possible outcomes, taken for the
-qubit's conditioned outcomes, are met whatever the register holds
-(`Conditional.room_holds`); and that a block of any size holds the fixed bit of a stabilizer
-measurement and then shows the product of the neighbors' bits at every position, at every `N`
-(`Conditional.stabilizer_held`).  `Strings.lean`
-proves Sec. II's sentences on a ring's one string, the lap, the two senses, the sense as a
-property of the string's state, the bit that a string keeps and the strings not yet scattered.
+solution is Schwarzschild–de Sitter (`Schwarzschild.static_vacuum`, `Main.schwarzschild_deSitter`),
+and as its mass grows from zero the Clausius relation on the observer's cosmological horizon keeps
+`Λ` at its value without a mass, `3/R_Λ²` (`MassHorizon.lean`, `Reg.lambda_with_mass`,
+`Main.lambda_with_mass`), so the horizon is drawn in by `GM/c²` (`Main.horizon_drawn_in`).
+Einstein's constraint gives `3K = Λ` (`hcon`); the slice's rings exclude the flat and hyperbolic
+forms (`Space.slice_sphere`), and with the rings through the observer's cell drawn in it (`hdrawn`)
+they exclude every quotient of the three-sphere, so the space at an instant is the three-sphere
+itself with `Λ = 3/R_Λ²` (`Space.sphere_rings`, `Space.cosmological_constant_of_sources`; every link
+at once in `Solution.cosmological_constant_from_sources`, whose hypotheses
+`Solution.cosmological_constant_model` meets together).  `Pairing.lean` counts what a pairing of
+strings measured jointly shows (Sec. IV.A): every joint frequency is a multiple of one over the
+number of the positions, no pairing shows more than that many joint outcomes, two strings prepared
+apart are shown exactly only where `L` divides `m₁m₂` and are paired within one cell of the product,
+and every string keeps its own fraction in every pairing; the probability of a joint outcome is the
+product, string by string, of the frequencies of its bits on its blocks (`Pairing.freq_chain`); the
+strings in a pairing, with their blocks' phases, are the state whose probabilities the pairing shows
+(`Pairing.state_of_strings`); a state that vanishes outside a set of outcomes overlaps any state by
+at most the probability that the other gives the set (`Pairing.overlap_le`), which bounds the
+overlap above the ceiling where the conditional states all differ (`Main.overlap_bound`, with
+Postulate 1's possible outcomes for the last qubit's conditioned outcomes,
+`Sources.P1.outcomes_at_positions`) and, with the gates as the premise of quantum mechanics
+(`Sources.QM.gates`), the return of the random circuit (`Main.return_bound`).  `Conditional.lean`
+counts the conditional states of a product state, of a cluster state, of a stabilizer measurement
+and of a state that depends on the earlier qubits through a count, with `Conditional.condState` and,
+for the stabilizer, `Conditional.stabState`, which is `condState` up to a sign
+(`Conditional.stabState_spec`).  It proves that a product state gives the last qubit one conditional
+state, so that its conditional states do not all differ (`Conditional.product_one_state`); that a
+string with room for its conditional states can hold each of them with either bit, so that
+Postulate 1's possible outcomes, taken for the qubit's conditioned outcomes, are met whatever the
+register holds (`Conditional.room_holds`); and that a block of any size holds the fixed bit of a
+stabilizer measurement and then shows the product of the neighbors' bits at every position, at every
+`N` (`Conditional.stabilizer_held`).  `Strings.lean` proves Sec. II's sentences on a ring's one
+string, the two senses, that no law fixes the sense, the bit that a string keeps, the
+strings not yet scattered and that no law marks a cell of a ring as its first
+(`Strings.no_first_cell`, `Strings.no_count_from_cell`), and Postulate 1's tick clause: the
+premise on the shift gives the string after `k` ticks in closed form (`Strings.after_of_shift`,
+`Strings.after`), the bits move and `L` ticks make one lap (`Strings.bits_move`), a reading is
+local, and one cell presents
+the probability `m/L` (`Strings.cell_frequency`), with the number of 1s the same at every tick
+(`Strings.count_after`); in its own count every string moves one place on per tick
+(`Strings.own_count`, in `Qubit.lean`), and where a numbering of the cells starts is a choice
+(`Strings.numbering_start`).
 `Receiving.lean` proves that a ring which crosses a sphere meets its surface at two points.
-`Constant.lean` proves that the inputs of Einstein's equations hold with every value of `Λ`,
-that Jacobson's step does not see a vacuum term of the stress tensor, the limit up to which the
-solution with a mass has a horizon, and that an accelerated observer's horizon is his own where
-his acceleration exceeds `c²/R_Λ`.  `Matter.lean` names the matter a string holds on average, the
-unit of Eq. (f), and proves that the proper distance and the areal radius agree near the
-observer and that unequal energies of the two senses would take part of a string's bit.
+`Constant.lean` proves that the inputs of Einstein's equations hold with every value of `Λ`, that
+Jacobson's step does not see a vacuum term of the stress tensor, the limit up to which the solution
+with a mass has a horizon, and that an accelerated observer's horizon is his own where his
+acceleration exceeds `c²/R_Λ`.  `Matter.lean` names the matter a string holds on average, the unit
+of Eq. (f), and proves that the proper distance and the areal radius agree near the observer and
+that unequal energies of two configurations would take part of a string's bit.
 `Interpolation.lean` bounds Milgrom's simple interpolating function against Eq. (law).
-`Main.frame_of_law` states the frame of the law of Sec. IV.C: a field leaves a proper
-acceleration as it is exactly where it is a common acceleration of the body and of free fall at
-the observer's place (`Sources.Condition.carried_alike`), and under such a field the
-acceleration, the temperature of the sphere, the share and Eq. (law) stand as without it.
-The expected output for every line is `[propext, Classical.choice, Quot.sound]`, the
-logical minimum of classical mathematics in Lean, or a part of it (`Symmetry.IsQubits.eq_of_content_eq`
-uses none, and Lean prints "does not depend on any axioms"); an unfinished proof would show up as an
-extra axiom.
-The docstrings name a declaration `name` of a file `File.lean` as `File.name`, or by its Lean name;
-the declarations of
+`Main.frame_of_law` states the frame of the law of Sec. IV.C: a field leaves a proper acceleration
+as it is exactly where it is a common acceleration of the body and of free fall at the observer's
+place (`Sources.Condition.carried_alike`), and under such a field the acceleration, the temperature
+of the sphere, the share and Eq. (law) stand as without it.  The expected output for every line is
+`[propext, Classical.choice, Quot.sound]`, the logical minimum of classical mathematics in Lean, or
+a part of it (`Symmetry.IsQubits.eq_of_content_eq` uses none, and Lean prints "does not depend on
+any axioms"); an unfinished proof would show up as an extra axiom.  The docstrings name a
+declaration `name` of a file `File.lean` as `File.name`, or by its Lean name; the declarations of
 `Chain.lean`, `Galactic.lean`, `DeSitter.lean`, `MassHorizon.lean` and `Cosmo.lean`, and those of
-`Carriers.lean` outside its two blocks of the namespace `Law`, lie in the
-namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Register.Reg.law`. -/
+`Carriers.lean` outside its two blocks of the namespace `Law`, lie in the namespace `Register.Reg`,
+so that `Carriers.law`, say, is printed below as `Register.Reg.law`. -/
 
 -- Sec. II, the count (Postulates 1–2), the projective plane, and a model of the axioms
 #print axioms Horizon.two_loops
@@ -232,6 +229,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms HatBox.cone_measure
 #print axioms HatBox.hatBox
 #print axioms Crossing.crosses_iff
+#print axioms Crossing.antipode_outside
 #print axioms Crossing.sphere_round
 #print axioms Crossing.Drawing.crosses_center
 #print axioms Crossing.Drawing.crossing_fraction
@@ -407,9 +405,11 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms TwoCells.greatCircle_through
 #print axioms TwoCells.greatCircle_unique
 #print axioms TwoCells.geodesic_through_two
+#print axioms TwoCells.horizon_great_circles
 
 -- Sec. II, the clause of Postulate 2 that no cell differs from another, and a register with its
 -- maps for every prime-power order
+#print axioms Horizon.Symmetry.cellMap_opp
 #print axioms Horizon.IsPerfectDifferenceSet.existsUnique
 #print axioms Horizon.ofDiffSet
 #print axioms Horizon.ofDiffSetPositions
@@ -443,6 +443,9 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Capacity.one_cell_block
 #print axioms Register.Capacity.ceiling
 #print axioms Register.Capacity.ceiling_by_outcome
+#print axioms Register.Capacity.ghzPr
+#print axioms Register.Capacity.ghz_held
+#print axioms Register.Capacity.ghz_held_long
 #print axioms Register.Capacity.ceiling_in_step
 #print axioms Register.Capacity.ceiling_logical
 #print axioms Register.Coding.css_conditional_cases
@@ -479,6 +482,76 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Cluster.step_ne_zero
 #print axioms Register.Cluster.step_card
 #print axioms Register.Cluster.chain_card
+#print axioms Register.Cluster.lineSign
+#print axioms Register.Cluster.lineSign_eq_clusterSign
+#print axioms Register.Cluster.lineSign_snoc
+#print axioms Register.Cluster.amp
+#print axioms Register.Cluster.amp_zero
+#print axioms Register.Cluster.amp_succ
+#print axioms Register.Cluster.amp_succ_true
+#print axioms Register.Cluster.amp_succ_false
+#print axioms Register.Cluster.ratio
+#print axioms Register.Cluster.ratio_zero
+#print axioms Register.Cluster.tOf
+#print axioms Register.Cluster.ratio_succ
+#print axioms Register.Cluster.tOf_false
+#print axioms Register.Cluster.tList
+#print axioms Register.Cluster.tList_length
+#print axioms Register.Cluster.amp_true_ne_zero_ratio_mem
+#print axioms Register.Cluster.amp_pos
+#print axioms Register.Cluster.ratio_injective
+#print axioms Register.Cluster.image_ratio
+#print axioms Register.Cluster.amp_all_differ
+#print axioms Register.Cluster.rotAmp
+#print axioms Register.Cluster.all_differ_rotate
+#print axioms Register.Cluster.rotated_all_differ
+#print axioms Register.Cluster.rotated_amp_pos
+#print axioms Register.Cluster.all_differ_smul
+#print axioms Register.Cluster.pos_smul
+#print axioms Register.Cluster.normFactor
+#print axioms Register.Cluster.normFactor_ne_zero
+#print axioms Register.Cluster.norm_normFactor_sq
+#print axioms Register.Cluster.state
+#print axioms Register.Cluster.state_all_differ
+#print axioms Register.Cluster.state_pos
+#print axioms Register.Cluster.state_cond_lt
+#print axioms Register.Cluster.norm_add_sq_add_norm_sub_sq
+#print axioms Register.Cluster.amp_sum
+#print axioms Register.Cluster.norm_rotate
+#print axioms Register.Cluster.state_normalized
+#print axioms Register.Cluster.unitary_conditions
+#print axioms Register.Cluster.tList_entries
+#print axioms Register.Cluster.generic_last
+#print axioms Register.Cluster.cluster_state_conditions
+#print axioms Register.Cluster.generic_exists
+#print axioms Register.Cluster.chain_extend
+#print axioms Register.Cluster.genericChain_exists
+#print axioms Register.Cluster.unitary_of_t
+#print axioms Register.Cluster.generic_unitaries_exist
+#print axioms Register.Cluster.cluster_state_exists
+#print axioms Register.Cluster.nongeneric_cover
+#print axioms Register.Cluster.points_circles_null
+#print axioms Register.Cluster.nongeneric_slice_null
+#print axioms Register.Cluster.nongeneric_null
+#print axioms Register.Cluster.generic_image_iff
+#print axioms Register.Cluster.measurable_tOne
+#print axioms Register.Cluster.measurableSet_generic
+#print axioms Register.Cluster.measurable_moebius
+#print axioms Register.Cluster.chain_eq_image
+#print axioms Register.Cluster.measurableSet_genericChain
+#print axioms Register.Cluster.genericChain_null
+#print axioms Register.Cluster.quatRotation
+#print axioms Register.Cluster.quatRotation_specialUnitary
+#print axioms Register.Cluster.quatRotation_mul
+#print axioms Register.Cluster.tOf_quatRotation
+#print axioms Register.Cluster.tOf_smul
+#print axioms Register.Cluster.unitary_eq_phase_quatRotation
+#print axioms Register.Cluster.quaternion_pairs
+#print axioms Register.Cluster.measurable_tOf_quatRotation
+#print axioms Register.Cluster.quatRotation_invariant
+#print axioms Register.Cluster.nongeneric_rotation_null
+#print axioms Register.Cluster.nongeneric_layer_null
+#print axioms Register.Cluster.cluster_state_ae
 
 -- Sec. IV.A, what a pairing of strings measured jointly shows, the state that the strings in a
 -- pairing are with their blocks' phases, the conditional states of product and cluster states and
@@ -499,12 +572,18 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Pairing.blockOf
 #print axioms Register.Pairing.freq_chain
 #print axioms Register.Pairing.block_resolution
+#print axioms Register.Pairing.ceiling_resolved
 #print axioms Register.Pairing.jointPhase
 #print axioms Register.Pairing.state_of_strings
 #print axioms Register.Pairing.sample_outcomes_le
 #print axioms Register.Pairing.overlap_le
+#print axioms Register.Pairing.lightest_le
+#print axioms Register.Pairing.sum_le_sub_lightest
+#print axioms Register.Pairing.lightest_sum_eq
+#print axioms Register.Pairing.exists_lightest
 #print axioms Register.Conditional.condState
 #print axioms Register.Conditional.card_product_states_le_one
+#print axioms Register.Conditional.product_all_occur
 #print axioms Register.Conditional.clusterSign
 #print axioms Register.Conditional.clusterSign_eq
 #print axioms Register.Conditional.factor_depends
@@ -521,8 +600,11 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Conditional.room_holds
 #print axioms Register.Conditional.stabilizer_held
 
--- Sec. II, a ring's one string, the lap, the two senses, the sense as a property of the state,
--- the bit that a string keeps, the strings not yet scattered, and the two radii near the observer;
+-- Sec. II, a ring's one string, the lap, the shift in closed form, the bits that move and the
+-- reading at one cell, the number of 1s at every tick, the own counts and the ring reversed, the
+-- two senses, no law fixing the sense, the bit that a string keeps, the strings not yet scattered,
+-- no cell of a ring marked as its first, the start of a numbering, and the two radii near the
+-- observer;
 -- Sec. IV.B, an accelerated observer's own horizon; Sec. IV.C, the two points where a ring crosses
 -- a sphere, the matter a string holds on average, the bit that unequal energies would take, and
 -- Milgrom's simple interpolating function against Eq. (law); Secs. III and IV.D, the constant `Λ`
@@ -530,9 +612,19 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 -- solution has a horizon (v18-65)
 #print axioms Horizon.ringStrings
 #print axioms Horizon.card_ring
-#print axioms Horizon.Positions.lap
+#print axioms Register.Strings.after_of_shift
+#print axioms Register.Strings.bits_move
+#print axioms Register.Strings.cell_meets_each_bit
+#print axioms Register.Strings.cell_frequency
+#print axioms Register.Strings.count_after
+#print axioms Register.Strings.own_count
+#print axioms Register.Strings.state_in_step
+#print axioms Register.Strings.own_reverse
+#print axioms Register.Strings.no_first_cell
+#print axioms Register.Strings.no_count_from_cell
+#print axioms Register.Strings.numbering_start
 #print axioms Horizon.Positions.two_senses
-#print axioms Register.Strings.sense_of_state
+#print axioms Register.Strings.no_law_fixes_sense
 #print axioms Register.Strings.bit_kept
 #print axioms Register.Strings.unscattered
 #print axioms Crossing.two_crossings
@@ -588,6 +680,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Reg.proper_distance_exists
 #print axioms Register.Reg.proper_distance
 #print axioms Register.Reg.sds_outer_horizon
+#print axioms Register.Reg.sds_inner_horizon
 #print axioms Register.Reg.horizon_period
 #print axioms Register.Reg.horizon_temperature
 #print axioms Register.Reg.surface_gravity_eq
@@ -621,6 +714,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Reg.ln2_lt_one
 #print axioms Register.Reg.a0_pos
 #print axioms Register.Reg.a0_depends_on_product
+#print axioms Register.Reg.L_from_a0
 #print axioms Register.Reg.newton_share
 #print axioms Register.Reg.share_acceleration
 #print axioms Register.Law.gibbsMean_eq
@@ -710,40 +804,34 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Bridge.horizon_entropy_count
 #print axioms Horizon.Positions.crossesHorizon
 #print axioms Register.Bridge.horizon_counts_every_ring
+#print axioms Register.Bridge.strings_entropy
 #print axioms Register.Entropy.shannon_jointProb
+#print axioms Register.Entropy.marginalOn
+#print axioms Register.Entropy.marginalOn_jointProb
+#print axioms Register.Entropy.shannon_marginalOn
 #print axioms Register.Entropy.correlation_jointProb
 #print axioms Register.Entropy.shannon_le_shannon_gibbs
 #print axioms Register.Entropy.gibbs_two_equal
 #print axioms Register.Bridge.horizonEntropy_eq_sum
 #print axioms Register.Bridge.horizon_entropy
 
--- Secs. II and IV.E, the qubit of a free string: the tick keeps each string of one sense up to one
--- and the same phase (Postulate 1; alike in either sense, Postulate 2), so the two senses have one
--- energy and
--- the tick's phase is one for all the string's states (linearity); its thermal state is half the
--- identity, the Born rule gives either outcome the probability 1/2, and the string holds one bit
+-- Secs. II and IV.E, the qubit of a free string: the tick multiplies each state of a string by a
+-- factor (Postulate 1's tick clause for a free string), so, the tick being linear, it multiplies
+-- every state by one factor, the same in either sense (Postulate 2's clause on directions), a
+-- phase, and is that factor times the identity; the two senses have one factor and one energy; and
+-- the probability of the outcome `1` in a string's state is its share of the bits
 #print axioms Register.Qubit.eq_diagonal_of_keeps
+#print axioms Register.Qubit.Tick.keeps
+#print axioms Register.Qubit.Tick.one_factor
+#print axioms Register.Qubit.Tick.same_factor
 #print axioms Register.Qubit.eq_smul_one_of_keeps
-#print axioms Register.Qubit.Tick.phase_unique
-#print axioms Register.Qubit.Tick.norm_scalar
+#print axioms Register.Qubit.Tick.factor_spec
+#print axioms Register.Qubit.Tick.norm_factor
+#print axioms Register.Qubit.Tick.eq_smul_one
 #print axioms Register.Qubit.Tick.ofPhase
-#print axioms Register.Qubit.thermal_of_equal
-#print axioms Register.Qubit.bornProb_half
-#print axioms Register.Qubit.bornProb_thermal
-#print axioms Register.Qubit.prob_thermal
-#print axioms Register.Qubit.entropy_thermal
-#print axioms Register.Qubit.Tick.mulVec_e₁
-#print axioms Register.Qubit.Tick.mulVec_e₂
 #print axioms Register.Qubit.Tick.factor_eq
 #print axioms Register.Qubit.Tick.energy_eq
-#print axioms Register.Qubit.Tick.state_eq
-#print axioms Register.Qubit.Tick.bornProb_state
-#print axioms Register.Qubit.Tick.prob_state
-#print axioms Register.Qubit.Tick.entropy_state
 #print axioms Register.Qubit.share_stringState
-#print axioms Register.Qubit.expected_share
-#print axioms Register.Qubit.half_bits_thermal
-#print axioms Register.Qubit.half_bits_model
 
 -- Sec. II, the strings of a sphere and one ring through two cells, with the models of the sphere's
 -- strings and of the count's distance to the horizon
@@ -791,6 +879,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 -- The paper's results from the sources and nothing else (`Main.lean`), whose hypotheses `#premises`
 -- checks against `Sources.lean`
 #print axioms Register.Main.count
+#print axioms Register.Main.symmetry_of_space
 #print axioms Register.Main.horizon_entropy
 #print axioms Register.Main.jacobson_step
 #print axioms Register.Main.jacobson_G_density
@@ -813,8 +902,10 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Main.vacuum_share
 #print axioms Register.Main.horizon_quarter
 #print axioms Register.Main.temperature_floor
+#print axioms Register.Main.temperature_near_body
 #print axioms Register.Main.equation_of_state
 #print axioms Register.Main.ceiling
+#print axioms Register.Main.ceiling_from_G_Lambda
 #print axioms Register.Main.einstein
 #print axioms Register.Main.matter_geodesic
 #print axioms Register.Main.light_rays
@@ -822,16 +913,17 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Main.schwarzschild_deSitter
 #print axioms Register.Main.lambda_with_mass
 #print axioms Register.Main.horizon_drawn_in
+#print axioms Register.Main.black_hole_circle
 #print axioms Register.Main.register_in_band
 -- the paper's statements restated from the sources (v18-40)
 #print axioms Register.Main.register_finite
 #print axioms Register.Main.register_even
 #print axioms Register.Main.ring_through_two_cells
 #print axioms Register.Main.projective_plane
+#print axioms Register.Main.plane_symmetries
 #print axioms Register.Main.rings_cross_horizon
 #print axioms Register.Main.opposite_halfway
 #print axioms Register.Main.string_one_bit
-#print axioms Register.Main.share_of_bits
 #print axioms Register.Main.area_in_cells
 #print axioms Register.Main.L_from_horizon
 #print axioms Register.Main.temperature_in_cells
@@ -850,6 +942,9 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Main.black_hole_horizon
 #print axioms Register.Main.temperature_led
 #print axioms Register.Main.carriers_share
+#print axioms Register.Main.share_at_pull
+#print axioms Register.Main.newton_on_solution
+#print axioms Register.Main.share_on_solution
 #print axioms Register.Main.share_amplitude
 #print axioms Register.Main.share_leading_order
 #print axioms Register.Main.fill_fraction
@@ -862,17 +957,28 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Main.law_bounds
 #print axioms Register.Main.law_whole_bits
 #print axioms Register.Main.near_limit
+#print axioms Register.Main.carriers_near
+#print axioms Register.Main.departure_falls
+#print axioms Register.Main.departure_inward
 #print axioms Register.Main.deep_limit
 #print axioms Register.Main.tully_fisher
+#print axioms Register.Main.tully_fisher_bound
+#print axioms Register.Main.tully_fisher_limit
 #print axioms Register.Main.classical_share
+#print axioms Register.Main.classical_share_far
 #print axioms Register.Main.scale_mean
 #print axioms Register.Main.scale
 #print axioms Register.Main.push
 #print axioms Register.Main.zero_gravity
+#print axioms Register.Main.horizon_limit_ratio
+#print axioms Register.Main.pull_at_balance
+#print axioms Register.Main.pull_beyond_balance
 #print axioms Register.Main.hubble
 #print axioms Register.Main.G_drift
 #print axioms Register.Main.constants_in_time
+#print axioms Register.Main.G_constant_iff
 #print axioms Register.Main.lambda_rate
+#print axioms Register.Main.density_rate
 #print axioms Register.Main.w_bound
 #print axioms Register.Main.first_law_extended
 #print axioms Register.Main.block_fraction
@@ -880,21 +986,33 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Main.sphere_strings
 #print axioms Register.Main.observer_count
 #print axioms Register.Main.observer_rings
+#print axioms Register.Main.sphere_entropy
 #print axioms Register.Main.sphere_areal_radius
 -- the sentences that the files had not stated (v18-65)
 #print axioms Register.Main.ring_one_string
 #print axioms Register.Main.lap
+#print axioms Register.Main.bits_move
+#print axioms Register.Main.cell_reads
+#print axioms Register.Main.state_in_step
+#print axioms Register.Main.no_first_cell
+#print axioms Register.Main.no_count_from_cell
+#print axioms Register.Main.numbering_start
 #print axioms Register.Main.two_senses
-#print axioms Register.Main.sense_of_state
+#print axioms Register.Main.no_law_fixes_sense
 #print axioms Register.Main.free_tick_hidden
+#print axioms Register.Main.free_tick_factor
 #print axioms Register.Main.bit_kept
 #print axioms Register.Main.joint_frequency
 #print axioms Register.Main.product_state
 #print axioms Register.Main.strings_in_step
 #print axioms Register.Main.overlap_bound
+#print axioms Register.Main.outcomes_missing
+#print axioms Register.Main.random_state_not_held
+#print axioms Register.Main.overlap_lightest
 #print axioms Register.Main.return_bound
 #print axioms Register.Main.vacuum_energy_unseen
 #print axioms Register.Main.G_Lambda_bits
+#print axioms Register.Main.cell_and_L_bits
 #print axioms Register.Main.frame_of_law
 #print axioms Register.Main.pull_and_push
 #print axioms Register.Main.simple_interpolation
@@ -918,6 +1036,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Numerics.horizon_val
 #print axioms Register.Numerics.Lcos_val
 #print axioms Register.Numerics.log2_Lcos
+#print axioms Register.Numerics.prime_density_figures
 #print axioms Register.Numerics.ceiling_cos
 #print axioms Register.Numerics.nmax_cos
 #print axioms Register.Numerics.logical_ceiling_cos
@@ -946,6 +1065,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Numerics.Gof_factor_four
 #print axioms Register.Numerics.sun_counts
 #print axioms Register.Numerics.cosmic_mass_beyond_nariai
+#print axioms Register.Numerics.cosmic_mass_no_horizon
 #print axioms Register.Numerics.earth_orbit
 #print axioms Register.Numerics.solar_tests
 #print axioms Register.Numerics.phase_grid
@@ -977,6 +1097,7 @@ namespace `Register.Reg`, so that `Carriers.law`, say, is printed below as `Regi
 #print axioms Register.Numerics.temperature_and_clock
 #print axioms Register.Numerics.zero_gravity_radius
 #print axioms Register.Numerics.zero_gravity_masses
+#print axioms Register.Numerics.zero_gravity_deep
 #print axioms Register.Numerics.vacuum_orders
 #print axioms Register.Numerics.redshift_one
 #print axioms Register.Numerics.constancy_numbers

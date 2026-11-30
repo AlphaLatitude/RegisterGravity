@@ -39,7 +39,8 @@ theorem G_Lambda (G Λ : ℝ) (hJ : G = R.c ^ 3 * R.kB / (4 * R.ℏ * R.η))
 
 /-- **A black hole's horizon by the area law** (Sec. IV.D, on the circles at the horizons): its
 great circles have `L' = 4πGM/c²ℓ_c` cells, and `(L'²/4) ln 2 = πr_s²/ℓ_P² = A/4ℓ_P²` with
-`r_s = 2GM/c²` and `A = 4πr_s²`, the quarter per Planck area again, by Eq. (cell) alone. -/
+`r_s = 2GM/c²` and `A = 4πr_s²`, the quarter per Planck area again, by Eq. (cell) alone.  The
+second part, `πr_s²/ℓ_P² = A/4ℓ_P²`, is a rewriting with `A = 4πr_s²`, not a result. -/
 theorem black_hole_quarter (G M : ℝ) (hJ : G = R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)) :
     (4 * R.pi * G * M / (R.c ^ 2 * R.ℓc)) ^ 2 / 4 * R.ln2
       = R.pi * (2 * G * M / R.c ^ 2) ^ 2 / R.ℓP G ^ 2 ∧
@@ -65,14 +66,14 @@ noncomputable def EΛ : ℝ := R.Shor * (R.Ec / R.L)
 /-- **The vacuum's energy from the strings** (Sec. IV.D): the horizon's temperature, `k_BT = E_c/L`
 (`I1`, `T_dS`), times the entropy of its thermal state, a state of the strings alone with one bit
 per string (`Bridge.horizon_entropy`), is `E_Λ` to relative order `2/L`.  The entropy does not
-depend on the inverse temperature `β` of the state, since the two senses of a string have one
-energy (`hsense` of `Qubit.Tick`), so no relation between `β` and `T` is taken.  Nothing below
+depend on the inverse temperature `β` of the state, since a string's two senses have one energy
+(`Qubit.Tick.energy_eq`), so no relation between `β` and `T` is taken.  Nothing below
 rests on this theorem; it shows what `E_Λ` rests on. -/
 theorem vacuum_energy {L : ℕ} (H : Horizon L) (hL : 4 ≤ L) (hRL : R.L = L)
     (T : ℝ) (I1 : R.kB * T = R.ℏ / (R.L * R.tc))
-    [NeZero L] (Tk : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+    (Tk : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
     (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : P = Entropy.jointProb q)
-    (hq : ∀ l, q l = Qubit.prob ((Tk l).state β En) 0) :
+    (hq : ∀ l, q l = Entropy.gibbs ((Tk l).energy En) β true) :
     R.kB * T * Bridge.horizonEntropy H P = R.EΛ * (1 - 2 / R.L + 4 / R.L ^ 2) := by
   obtain ⟨h1, h2⟩ := Bridge.horizon_entropy H R hL hRL Tk β En P q hfree hq
   rw [h1, h2, (R.T_dS T I1).1]
@@ -206,7 +207,8 @@ thermal energy, `ε_s = k_BT_dS` (`hεs`, derived by `Carriers.string_energy` fr
 distribution at the horizon's temperature), a string's
 heat, the horizon's temperature times the string's one bit of entropy, is `ln 2` of it and equals
 the vacuum's energy per string of the horizon (`vacuum_per_string`), and the rest, `(1 − ln 2)ε_s`,
-is matter, positive. -/
+is matter, positive.  The second part, `ε_s = ln 2 · ε_s + (1 − ln 2)ε_s`, is a rewriting that
+names the split, not a result. -/
 theorem string_split (T εs : ℝ) (I1 : R.kB * T = R.ℏ / (R.L * R.tc)) (hεs : εs = R.kB * T) :
     R.ln2 * εs = R.EΛ / R.Rhor ∧ εs = R.ln2 * εs + (1 - R.ln2) * εs ∧ 0 < (1 - R.ln2) * εs := by
   reg_facts R
@@ -248,20 +250,26 @@ theorem vacuum_share {L : ℕ} (H : Horizon L) (hL : 4 ≤ L) (hRL : R.L = L) (G
   field_simp
 
 /-- **The free tick of a string of the mean energy is the factor `e^{−i/L}`** (Sec. IV.E): by
-Sec. II's definition of energy the tick of a string of energy `E` is `e^{−iEt_c/ℏ}` on every state
-(`hS`, `P1.string_energies` for one string), and the strings' mean energy is `k_BT_dS = ℏ/(Lt_c)`
-(`I1`;
-the Gibbs mean, `Carriers.string_energy`), so for that energy `Et_c/ℏ = 1/L`: on average a
-string's global phase decreases by one radian in a lap.  The factor is one for all the string's
-states, so the energy adds no state. -/
+Sec. II's definition of energy the factor of the tick of a string of energy `E` is `e^{−iEt_c/ℏ}`
+(`hS`, `P1.string_energies` for one string, stated for the first sense), and the strings' mean
+energy is `k_BT_dS = ℏ/(Lt_c)` (`I1`; the Gibbs mean, `Carriers.string_energy`), so for that energy
+`Et_c/ℏ = 1/L`: on average a string's global phase decreases by one radian in a lap.  The tick of
+either sense is that factor times the identity, from the fields of `Qubit.Tick`:
+`Qubit.Tick.eq_smul_one` (the field `hfree`, with `2 ≤ L`) and `Qubit.Tick.factor_eq` (the field
+`hdir`).  The factor is one for all the string's states, so the energy adds no state. -/
 theorem string_tick {L : ℕ} (T : ℝ) (I1 : R.kB * T = R.ℏ / (R.L * R.tc)) (τ : Qubit.Tick L)
-    (hS : τ.U = Complex.exp (-((R.kB * T * R.tc / R.ℏ : ℝ) : ℂ) * Complex.I) • (1 : Qubit.Op)) :
-    τ.U = Complex.exp (-((1 / R.L : ℝ) : ℂ) * Complex.I) • (1 : Qubit.Op) := by
+    (hL : 2 ≤ L) (σ : Bool)
+    (hS : τ.factor true = Complex.exp (-((R.kB * T * R.tc / R.ℏ : ℝ) : ℂ) * Complex.I)) :
+    τ.U σ = Complex.exp (-((1 / R.L : ℝ) : ℂ) * Complex.I) • (1 : Qubit.Op) := by
   reg_facts R
   have htc : R.tc ≠ 0 := by unfold tc; positivity
   have h : R.kB * T * R.tc / R.ℏ = 1 / R.L := by
     rw [I1]; field_simp
-  rw [hS, h]
+  rw [h] at hS
+  rw [τ.eq_smul_one hL σ]
+  cases σ
+  · rw [← τ.factor_eq, hS]
+  · rw [hS]
 
 /-- **The Komar energy the mass adds** (Sec. III.C): the Komar energy `c⁴r²f′/2G` inside any sphere
 about the mass, less that of the solution without the mass at the same `Λ`, is `Mc²` at every `Λ`,

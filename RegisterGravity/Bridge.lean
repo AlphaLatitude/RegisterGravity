@@ -28,12 +28,18 @@ for any register whose `L` is that of the horizon:
 * `horizon_entropy_count`: every largest ring has half its cells inside any observer's horizon,
   and at one bit per ring the horizon's entropy, `card Loop · ln 2`, is the chain's `S_hor` to
   relative order `2/L`; a ring's share of the horizon's area is that area over this count.
-* `horizon_entropy`: the bit per ring, Eq. (S).  The two senses of a free string have the same
-  energy (Postulate 2, no law depends on the direction), so the horizon's Boltzmann weighting
-  weights them equally, and the strings on the rings hold `card Loop · ln 2`.  A free string's
-  own thermal state is half the identity (`Qubit.Tick.state_eq`: every state of a free string has
-  one energy), so each of its two outcomes has the probability `1/2` and it holds exactly one bit
-  (`Main.string_one_bit`).
+* `horizon_entropy`: the bit per ring, Eq. (S).  By a configuration of a free string the paper
+  means one of its two senses, and it takes a horizon's entropy to count them; they have one energy
+  (`Qubit.Tick.energy_eq`, from Postulate 2's clause on
+  directions in `Qubit.Tick`), so in the thermal state either has its Gibbs weight `1/2`
+  (`Entropy.gibbs_two_equal`), each string holds exactly one bit (`Main.string_one_bit`), and the
+  strings on the rings hold `card Loop · ln 2`.
+* `strings_entropy`: the bit per string for the strings of any set `S`.  The state of the strings of
+  `S` is taken to be the marginal of the register's state, a product of the strings' own, the joint
+  distribution of their senses with the other strings having any senses (`Entropy.marginalOn`); it
+  is the product of their own, and if each string of `S` is thermal its entropy is `card S · ln 2`.
+  `Main.sphere_entropy` takes for `S` the rings that have a point inside a sphere of a drawing, with
+  the premise of the thermal state for those strings only (Sec. II, "Counting in the bulk").
 * `sphere_strings`: the strings of a sphere (Sec. II, "Counting in the bulk").  With the largest
   rings drawn as great circles of the three-sphere of radius `R_Λ`, a sphere of areal radius `r`
   holds, averaged over its position, the number of rings times `(r/R_Λ)²`
@@ -57,9 +63,8 @@ for any register whose `L` is that of the horizon:
   geodesic (`TwoCells.geodesic_through_two`).
 
 The paper's definition of a cell, one bit of each ring through it, gives each largest ring exactly
-one string, a bit on each of its cells; so the horizon's state is one sense, or one outcome, for
-each ring, the type `H.Loop → Bool` of `horizon_entropy`, and the entropy sums one bit for each
-ring.
+one string, a bit on each of its cells; so the horizon's state is one sense for each ring, the
+type `H.Loop → Bool` of `horizon_entropy`, and the entropy sums one bit for each ring.
 -/
 
 open Finset
@@ -101,18 +106,19 @@ theorem horizon_entropy_count [NeZero L] (P : H.Positions) (hL : 4 ≤ L) (hRL :
   ring
 
 /-- **A horizon's entropy** (Sec. II, "The entropy"; Sec. III): the Shannon entropy of the
-horizon's state `P`.  A horizon is thermal, so its entropy is that of its thermal state
-(thermodynamics, Sec. III).  That state is a state of the strings and of nothing else: the
-horizon's entropy depends only on strings.  This is Postulate 1's second sentence, a state a linear
-combination of outcomes of its qubits, with the first, every physical law and quantity defined by
-qubits (the thesis of the paper): a horizon's state that depended on anything else would not be
-defined by qubits.  It enters here as the type of the state.  `P` is a distribution on the strings' senses, `H.Loop → Bool`; the probability of a
-string's first sense is the weight of its first outcome in the thermal state of its tick, the
-senses being the outcomes (`hq` of `horizon_entropy`, thermodynamics with Sec. II's reading); on
-a string's own thermal state, in the basis of its outcomes, the entropy is the same, one bit
-(`Main.string_one_bit`), so the type loses nothing.  The state is the whole register's, so it is a distribution on the senses of every string,
-`l : H.Loop`: no string is left out.  What the state is, the product of the strings' own thermal
-states, is the hypothesis of `horizon_entropy`. -/
+horizon's state `P`.  Sec. II: "A horizon's entropy is that of the strings that describe it, those
+that define its physical laws, and by Postulate 1 all strings together do."  A horizon is thermal,
+so its entropy is that of its thermal state (thermodynamics, Sec. III), and that state is a
+distribution on the strings' senses, `H.Loop → Bool`: Sec. II: "By a configuration of a free string
+we mean the way the shift carries its bits around the ring, one of the two senses.  We take a
+horizon's entropy to count the configurations of its strings, not their bits, which are possible
+outcomes of a measurement (Postulate 1)."  What the entropy counts is the paper's choice ("we
+mean", "We take"), not a theorem.  The string's bits are possible outcomes of a measurement of its
+qubit and its position is the qubit's phase, and the paper counts no entropy for them.  The state is
+the whole register's, so it is a distribution on
+the senses of every string, `l : H.Loop`: no string is left out.  What the state is, the product of
+the strings' own thermal states, each over the string's two senses, is the hypothesis of
+`horizon_entropy`. -/
 noncomputable def horizonEntropy (P : (H.Loop → Bool) → ℝ) : ℝ := Entropy.shannon P
 
 /-- **The entropy of the strings adds** (known mathematics, `Entropy.shannon_jointProb`): the
@@ -123,31 +129,26 @@ theorem horizonEntropy_eq_sum (q : H.Loop → ℝ) :
   Entropy.shannon_jointProb q
 
 /-- **The bit per ring**, Eq. (S) (Sec. II, "The entropy").  A horizon's entropy is that of its
-state, a state of the strings alone (`horizonEntropy`).  Between interactions the strings are
-free, so the state is the product of the strings' own thermal states (`hfree`, Sec. II), and it
-is the sum of their binary entropies (`horizonEntropy_eq_sum`).  A free string's two senses are
-the two outcomes of its qubit (Sec. II), and the qubit is in the thermal state of its tick
-(`Qubit.Tick.state`, thermodynamics), so the probability of the first sense is that state's weight
-on the first outcome (`hq`).  The tick keeps each string of one sense up to one and the same
-factor, since the shift leaves it as it is up to its global phase and that phase changes alike in
-either sense, no law depending on the ring's direction (Sec. II, Postulates 1 and 2; `hsense` of
-`Qubit.Tick`), so the two senses have one energy and the thermal state is half the identity: each
-sense has the
-probability `1/2` (`Qubit.Tick.prob_state`), and two senses weighted equally hold one bit
-(`Reg.one_bit`).  On a string's own thermal state the entropy is the same (`Main.string_one_bit`).
-So the entropy is `card Loop · ln 2`, which is the chain's `S_hor = (L²/4) ln 2` times
-`1 − 2/L + 4/L²` (`counts_exact`); the definition `Reg.Shor` is the entropy of the strings to
-relative order `2/L`. -/
-theorem horizon_entropy (hL : 4 ≤ L) (hRL : R.L = L) [NeZero L] (T : H.Loop → Qubit.Tick L)
+strings (`horizonEntropy`).  Between interactions the strings are free, so the horizon's thermal
+state is the product of the strings' own (`hfree`, Sec. II), and its entropy is the sum of their
+binary entropies (`horizonEntropy_eq_sum`).  Each string's own thermal state is over its two
+senses, the probability `q l` of the first its Gibbs weight among the two at its energy (`hq`,
+thermodynamics, the premise `Sources.Thermo.senses_thermal`).  The two senses have one energy
+(`Qubit.Tick.energy_eq`, from the field `hdir` of `Qubit.Tick`, Postulate 2's clause on
+directions), so either has the probability `1/2` (`Entropy.gibbs_two_equal`), and two senses
+weighted equally hold one bit (`Reg.one_bit`).  So the entropy is `card Loop · ln 2`, which is the
+chain's `S_hor = (L²/4) ln 2` times `1 − 2/L + 4/L²` (`counts_exact`); the definition `Reg.Shor` is
+the entropy of the strings to relative order `2/L`. -/
+theorem horizon_entropy (hL : 4 ≤ L) (hRL : R.L = L) (T : H.Loop → Qubit.Tick L)
     (β : ℝ) (En : ℂ → ℝ) (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : P = Entropy.jointProb q)
-    (hq : ∀ l, q l = Qubit.prob ((T l).state β En) 0) :
+    (hq : ∀ l, q l = Entropy.gibbs ((T l).energy En) β true) :
     horizonEntropy H P = Fintype.card H.Loop * Real.log 2 ∧
     (Fintype.card H.Loop : ℝ) * Real.log 2 = R.Shor * (1 - 2 / R.L + 4 / R.L ^ 2) := by
   constructor
   · rw [hfree, horizonEntropy_eq_sum]
     have h : ∀ l, Real.binEntropy (q l) = Real.log 2 := by
       intro l
-      rw [hq l, Qubit.Tick.prob_state]
+      rw [hq l, Entropy.gibbs_two_equal _ β ((T l).energy_eq En) true]
       exact Reg.one_bit.1
     rw [Finset.sum_congr rfl (fun l _ => h l), Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   · rw [(counts_exact H R hL hRL).1, ← R.ln2_def]
@@ -156,8 +157,8 @@ theorem horizon_entropy (hL : 4 ≤ L) (hRL : R.L = L) [NeZero L] (T : H.Loop �
 
 /-- **The horizon counts every ring**, Eq. (S) (Sec. II, "What the manifold contributes" and "The
 entropy").  A horizon's entropy is that of its state, a state of the whole register, so of every
-string (`horizonEntropy`).  Each string holds one bit, its two senses being the two outcomes of
-its qubit, which have one energy (`hsense` of `Qubit.Tick`) and so equal thermal weight
+string (`horizonEntropy`).  Each string holds one bit: its two senses have one energy
+(`Qubit.Tick.energy_eq`), so its thermal state gives either sense the probability `1/2`
 (`horizon_entropy`), so the entropy is `card Loop · ln 2`,
 the chain's `S_hor = (L²/4) ln 2` times `1 − 2/L + 4/L²`.  The count and the horizon also agree
 ring by ring: every ring crosses every observer's horizon, with half its cells inside
@@ -166,12 +167,36 @@ it. -/
 theorem horizon_counts_every_ring [NeZero L] (Pos : H.Positions) (hL : 4 ≤ L) (hRL : R.L = L)
     (B : H.Cell) (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (P : (H.Loop → Bool) → ℝ)
     (q : H.Loop → ℝ) (hfree : P = Entropy.jointProb q)
-    (hq : ∀ l, q l = Qubit.prob ((T l).state β En) 0) :
+    (hq : ∀ l, q l = Entropy.gibbs ((T l).energy En) β true) :
     (∀ l, Pos.CrossesHorizon B l) ∧
     horizonEntropy H P = R.Shor * (1 - 2 / R.L + 4 / R.L ^ 2) := by
   refine ⟨fun l => Pos.crossesHorizon hL B l, ?_⟩
   obtain ⟨h1, h2⟩ := horizon_entropy H R hL hRL T β En P q hfree hq
   rw [h1, h2]
+
+/-- **The entropy of a set of strings** (Sec. II, "Counting in the bulk").  Let the register's state
+be the product of the strings' own (`hfree`), as the horizon's thermal state of `horizon_entropy`
+is.  The state of the strings on the rings of a set `S` is taken to be its marginal, the joint
+distribution of their senses with the other strings having any senses (`Entropy.marginalOn`).  It is
+the product of their own (`Entropy.marginalOn_jointProb`), so its entropy is the sum of their binary
+entropies (`Entropy.shannon_marginalOn`).  Each string of `S` has the Gibbs weight among its two
+senses at their energy (`hq`, asked of the strings of `S` only); the two energies are one
+(`Qubit.Tick.energy_eq`), so either sense has the probability `1/2` (`Entropy.gibbs_two_equal`), and
+two senses weighted equally hold one bit (`Reg.one_bit`), so the entropy is `card S · ln 2`, one bit
+for each string of `S`.  With `S` all the rings, `card S` is `card Loop`, the count of
+`horizon_entropy`.  The statement does not identify `Entropy.marginalOn P univ` with `P`, or say
+which rings are in `S`; `Main.sphere_entropy` takes the rings that have a point inside a sphere
+(`Crossing.Drawing.Crosses`). -/
+theorem strings_entropy (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+    (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : P = Entropy.jointProb q)
+    (S : Finset H.Loop) (hq : ∀ l ∈ S, q l = Entropy.gibbs ((T l).energy En) β true) :
+    Entropy.shannon (Entropy.marginalOn P S) = S.card * Real.log 2 := by
+  rw [hfree, Entropy.shannon_marginalOn]
+  have h : ∀ l ∈ S, Real.binEntropy (q l) = Real.log 2 := by
+    intro l hl
+    rw [hq l hl, Entropy.gibbs_two_equal _ β ((T l).energy_eq En) true]
+    exact Reg.one_bit.1
+  rw [Finset.sum_congr rfl h, Finset.sum_const, nsmul_eq_mul]
 
 /-- **The strings of a sphere**, Eq. (N) (Sec. II, "Counting in the bulk").  Let the register's
 largest rings be drawn as great circles of the three-sphere of radius `R_Λ`, the solution's space

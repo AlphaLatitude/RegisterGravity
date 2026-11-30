@@ -19,7 +19,8 @@ sphere's measure is one (`toSphere_isMulLeftInvariant`, `toSphere_isHaarMeasure`
 over such a weighting is the average over the unit sphere's measure (`integral_normalized`), the one
 `Center.lean` computes; `Main.sphere_strings` and `Main.observer_count` take the
 sentence as their premise (`Sources.P1.no_rotation_preferred`) and reduce to `Center.lean` through
-this file.
+this file.  `Cluster.lean` takes the same measure for the rotations of a qubit, the matrices of the
+unit quaternions, and uses `toSphere_isMulLeftInvariant` (`Cluster.quatRotation_invariant`).
 
 The premise can be met: the unit sphere's measure, normalized (`evenWeight`), has total one and is
 unchanged when every rotation is followed by a fixed one (`weighting_model`).

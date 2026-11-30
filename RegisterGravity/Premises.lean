@@ -3,29 +3,54 @@ import Lean
 /-!
 # `#premises`: the premise ledger, checked at build time
 
-`#premises thm₁ thm₂ …` reads the type of each theorem and lists its hypotheses.  Every hypothesis
-(a binder whose type is a proposition) must be a definition of `Sources.lean`, that is, a constant
-in the namespace `Register.Sources`, or the class `NeZero` or `Nonempty`; and every object (a binder whose type is
-not a proposition) must have a type whose head, and the heads of the domains of its function
-types, are among the object types listed in `allowedObjects` below.  Anything else fails the build
-with an error that names the binder.  A hypothesis takes a proposition, a predicate or a set only
-as a variable of the result, that is, as one of its binders.  Some premises are stated for any
-predicate, as `Condition.obeys_law` is for any law that a state obeys, and such a premise taken at
-a predicate that the statement builds would be a hypothesis that `Sources.lean` does not hold; the
-build fails on it as well.  The other arguments of a hypothesis, numbers, functions and the
-objects of the result, are the things the premise is taken at, and the ledger prints them.  The
-output, one line per binder, is the premise ledger
-(`premises_output.txt`), which the continuous integration compares with the build's.  Each
-hypothesis's line gives the definition it is and, after it, its full type, so the ledger shows the
-instantiation of the definition (the field a premise speaks of, the acceleration a temperature is
-taken at) and not its head alone.  An object whose type ends in `Prop`, a predicate or relation such
-as `Closes` of `Main.deSitter_horizon`, is named "predicate object": it carries no content of its
-own, and the premises that take it (`P1.slice_qubits` and `Geometry.space_form`, the second of
-which fixes its meaning) say what it is, as their docstrings say.
+`#premises thm₁ thm₂ …` reads the type of each theorem and lists its binders, one line for each,
+with its full type.  It sorts every binder into one of three kinds and fails the build, with an
+error that names the binder, on any binder that is not of the kind it claims to be.
 
-So a premise can enter one of the paper's results in `Main.lean` only as a definition of
-`Sources.lean`, where it stands next to the sentence of the paper it claims to be, and the account
-of the premises is complete by construction.
+* **A class.**  A binder whose type is a class (`[NeZero L]`, `[Fintype Cell]`) must be one of the
+  classes of `allowedClasses`: that `L` is not zero (`NeZero`), that a type is not empty
+  (`Nonempty`), that it is finite (`Fintype`), and that its equality is decidable
+  (`DecidableEq`).  Every explicit argument of the class must be a variable of the result, one of
+  its binders, or a field of a structure applied to variables of the result, as `H.Cell` in
+  `Fintype H.Cell`.  So `NeZero 0`, `Nonempty Empty` and `Fintype ℝ` fail the build, and the class
+  is a condition on a variable that the ledger names.  The ledger prints the class with its
+  argument, `[NeZero L] : NeZero L (class)`.  Three of the classes are conditions (`NeZero`,
+  `Nonempty`, `Fintype`), and `DecidableEq` is none: every type has a decidable equality in the
+  logic of the files (`Classical.decEq`), and the class only names the procedure with which a
+  statement's finite sets are built.
+* **A hypothesis.**  A binder whose type is a proposition must be a definition of `Sources.lean`,
+  that is, a constant in the namespace `Register.Sources`.  A hypothesis takes a proposition, a
+  predicate or a set only as a variable of the result.  Some premises are stated for any
+  predicate, as `Condition.obeys_law` is for any law that a state obeys, and such a premise taken
+  at a predicate that the statement builds would be a hypothesis that `Sources.lean` does not
+  hold; the build fails on it.  The other arguments of a hypothesis, numbers, functions and the
+  objects of the result, are the things the premise is taken at.  The ledger prints the
+  definition and, after it, the full type, so it shows the instantiation of the definition (the
+  field a premise speaks of, the acceleration a temperature is taken at) and not its head alone.
+* **An object.**  Any other binder is an object.  The head of its type, the heads of the domains
+  of its function types and the heads of the predicate of a subtype in it must be among the types
+  of `allowedObjects`.  Two rules read the arguments of the type as well.  A finite type `Fin e`
+  that stands outside the domain of a function type must have a size `e` that is a variable of the
+  result, a numeral of at least `1`, a sum or a product of such, or a power whose base is such (a
+  power of a base of at least `1` is at least `1`, whatever its exponent); so `x : Fin 0`,
+  `f : ℝ → Fin 0` and `x : Fin (L - 100)` fail, and `Fin (N - 1) → Bool`, whose `Fin` is a
+  domain, passes, since a function from an empty type exists.  And the predicate of a subtype, or
+  the set of a type of the elements of a set, must be a membership in a variable of the result or
+  in a set of `allowedSets` taken at variables of the result, their fields or numerals; so
+  `{r // r ∈ {r | r = 5}}` fails.  An object whose type ends in `Prop`, a predicate or relation
+  such as `Closes` of `Main.deSitter_horizon`, is named "predicate object": it carries no content
+  of its own, and the premises that take it (`P1.slice_qubits` and `Geometry.space_form`, the
+  second of which fixes its meaning) say what it is, as their docstrings say.
+
+The output is the premise ledger (`premises_output.txt`), which the continuous integration compares
+with the build's.  So every hypothesis that is a proposition is a definition of `Sources.lean`,
+where it stands next to the sentence of the paper it claims to be; every object is of a listed
+type, with the two rules above on its arguments; every class is one of the listed classes at a
+variable; and the ledger prints the full type of every binder.  The build does not decide whether
+the type of an object carries a condition of its own beyond these rules: an element of `Fin n`
+exists only for `n > 0`, an element of the type `Cell` of a result only if `Cell` is not empty,
+and a point of a spacetime supposes that the spacetime has one.  The ledger shows each such type in
+the object's line.
 
 The command makes four more checks, on the results taken together.
 
@@ -41,15 +66,19 @@ The command makes four more checks, on the results taken together.
   so a result that takes an open premise must take something from a source as well.  The block of
   each result ends with a line `rests on:` that names what was found: the premises from a source,
   then the open premises, after `open`, when the result takes any, then the derived statements
-  and the structures.
+  and the structures.  Where a result takes a derived statement that is another one at every time
+  (below), the line goes on, after `supposed at every time`, with the premises of the result that
+  concludes the other one, by kind: from a source, open, at leading order, derived, units,
+  conditions and structures.  The result supposes them at every time.
 * **Every derived statement is concluded.**  Each definition of the namespace `Derived` must be a
   conjunct of the conclusion of a result that takes something from a source and whose own derived
   premises are concluded before it, so that no derived statement rests on itself; or it must be,
   by its definition, such a statement at every time (`∀ s : ℝ, d …`, with `d` a derived statement
   that is concluded).  The ledger ends with one line for each derived statement, which names the
-  result that concludes it.  A derived statement is matched by its name: the ledger shows the
-  arguments at which a result takes it, and the statement of the result that concludes it shows
-  those at which it is concluded.
+  result that concludes it or the statement that it is at every time, and with a line that sums
+  up the checks.  A derived statement is matched by its name: the ledger shows the arguments at
+  which a result takes it, and the statement of the result that concludes it shows those at
+  which it is concluded.
 * **Every theorem of the results' namespace is listed.**  Each theorem of the namespace
   `resultsNamespace`, or of a namespace under it, that stands before the command in its file must
   be among the theorems that the command is given.  The command stands at the end of `Main.lean`,
@@ -74,17 +103,17 @@ The command makes four more checks, on the results taken together.
   `Main.simple_interpolation`, and the last line of the ledger gives the largest.  A measured
   value written with whole numbers below the bound alone, as the measured `a₀` is, `12/10^11`,
   would pass, and the check does not exclude it: the ledger prints every premise in full.  The
-  results that state an instance of a structure of the postulates are excepted:
-  `Main.register_in_band`, the one such result, places a register in the measured band of `L`
-  and names the band.
+  results that state an instance of a structure of the postulates are excepted.  They are two:
+  `Main.register_in_band` places a register in the measured band of `L` and names the band, and
+  `Main.numbering_start` gives another numbering of a register's cells and names no number.
 
 What the checks do not show.  They read the statements, that is, what a result takes.  Lean's
 unused-variables linter reports a hypothesis that neither the statement nor the proof mentions,
 and the workflow builds with `--wfail`, so that its warning fails the build.  Whether the
 conclusion needs a premise depends on the statement, and no check of the build tests it: a result
 may state, beside what its premises give, a step of mathematics that needs none of them.  And a
-derived statement taken at every time supposes the premises of its derivation at every time,
-which is not checked.
+derived statement taken at every time supposes the premises of its derivation at every time: the
+line `rests on:` names them, and no check tests that they hold at every time.
 -/
 
 open Lean Elab Command Meta
@@ -94,25 +123,25 @@ namespace Register.Premises
 /-- the heads of the types that an object may have, each the type of an object of some result of
 `Main.lean`: numbers and indices (`Real`, `Nat`, `Bool`, `Fin`, with `Subtype` and `Membership.mem`
 for the cells of a ring); the register and its structures (`Horizon`, its `Cell` and `Loop`,
-`Horizon.Positions`, `Register.Reg`); the qubit and its tick (`Qubit.Op`, `Qubit.Tick`) and the
-factor of a tick, a complex number (`Complex`, of which `En` gives the energy,
-`Qubit.Tick.energy`), with the states of a qubit (`Qubit.Vec`), off which a law reads
-(`Main.free_tick_hidden`); the space forms (`Space.SpaceForm`); a spacetime as the files see it
+`Horizon.Positions`, `Register.Reg`); the tick of a qubit (`Qubit.Tick`) and the factor of a
+tick, a complex number (`Complex`, of which `En` gives the energy, `Qubit.Tick.energy`), with the
+states of a qubit (`Qubit.Vec`), off which a law reads (`Main.free_tick_hidden`); the space forms
+(`Space.SpaceForm`); a spacetime as the files see it
 (`Einstein.Spacetime`, its points `Pt`); a curve of a spacetime (`Geodesic.Curve`); positions in
 the plane of an orbit (`Prod`); the drawing of the rings as great circles of the three-sphere
 (`Crossing.Drawing`), the quaternions of its rotations (`Quaternion`) and their weighting
 (`MeasureTheory.Measure`); the words and codes of `Coding.lean` (`Coding.Word`, `Coding.LineCode`,
-with a code as a subgroup of the words, `AddSubgroup`, and residues, `ZMod`); and finite sets and
-types (`Finset`, `Fintype`, `DecidableEq`).  The list holds no type that no result takes: without
-any one of them the build fails. -/
+with a code as a subgroup of the words, `AddSubgroup`, and residues, `ZMod`); and finite sets
+(`Finset`).  That a type is finite or has a decidable equality is a class (`allowedClasses`), not
+an object.  The list holds no type that no result takes: without any one of them the build
+fails. -/
 def allowedObjects : List Name :=
   [`Real, ``Nat, ``Bool, ``Fin, ``Subtype, ``Membership.mem,
    `Horizon, `Horizon.Cell, `Horizon.Loop, `Horizon.Positions,
-   `Register.Reg, `Register.Qubit.Tick, `Register.Qubit.Op, `Register.Qubit.Vec, `Complex,
+   `Register.Reg, `Register.Qubit.Tick, `Register.Qubit.Vec, `Complex,
    `Space.SpaceForm, `Register.Einstein.Spacetime, `Register.Einstein.Spacetime.Pt,
    `Finset, ``Prod, `Crossing.Drawing, `MeasureTheory.Measure, `Geodesic.Curve, `Quaternion,
-   `AddSubgroup, `ZMod, `Register.Coding.Word, `Register.Coding.LineCode,
-   `Fintype, `DecidableEq]
+   `AddSubgroup, `ZMod, `Register.Coding.Word, `Register.Coding.LineCode]
 
 /-- the namespace of the sources; a proposition with a head constant under it is a listed premise -/
 def sourcesNamespace : Name := `Register.Sources
@@ -151,9 +180,20 @@ def carriers : List Name :=
 before `#premises` in its file must be among the theorems that the command is given -/
 def resultsNamespace : Name := `Register.Main
 
-/-- the classes a hypothesis may be: `NeZero L`, that `L` is not zero, and `Nonempty Ω`, that a
-set of configurations is not empty -/
-def allowedClasses : List Name := [``NeZero, ``Nonempty]
+/-- the classes a binder may be, each at a variable of the result: `NeZero L`, that `L` is not zero;
+`Nonempty Cell`, that a type, a set of cells, is not empty; `Fintype Cell`, that a type is finite;
+and `DecidableEq Cell`, that its equality is decidable.  The last two let a sum over the type, or
+a count of its elements, be written.  Three of the classes are conditions (`NeZero`, `Nonempty`,
+`Fintype`), and `DecidableEq` is none: every type has a decidable equality in the logic of the
+files (`Classical.decEq`), and the class only names the procedure with which a statement's finite
+sets are built. -/
+def allowedClasses : List Name := [``NeZero, ``Nonempty, `Fintype, ``DecidableEq]
+
+/-- the sets of the tree in which the predicate of a subtype of an object's type may be a
+membership: the cells of a largest ring (`Horizon.cells`), and a sphere of a metric space
+(`Metric.sphere`), for the unit sphere of the quaternions on which the drawing's rotations are
+weighted -/
+def allowedSets : List Name := [`Horizon.cells, `Metric.sphere]
 
 /-- the head constants of a type: of the type itself, of the domains of its function types, and of
 the predicate of a subtype -/
@@ -183,6 +223,113 @@ partial def heads (e : Expr) : MetaM (Array Name) := do
       else
         return #[c]
     | _ => return #[]
+
+/-- whether an expression is a variable of the result, or a field of a structure applied to such
+(`H.Cell`, `H.cells l`, `R.L`) -/
+partial def varOrField (a : Expr) : MetaM Bool := do
+  let a := (← instantiateMVars a).headBeta
+  if a.isFVar then return true
+  match a with
+  | .proj _ _ s => varOrField s
+  | _ =>
+    match a.getAppFn with
+    | .const c _ =>
+      if (← getEnv).isProjectionFn c then a.getAppArgs.allM varOrField else return false
+    | _ => return false
+
+/-- the explicit arguments of an application -/
+def explicitArgs (e : Expr) : MetaM (Array Expr) := do
+  let args := e.getAppArgs
+  let info ← getFunInfoNArgs e.getAppFn args.size
+  let mut out : Array Expr := #[]
+  for i in [0:args.size] do
+    let explicit := match info.paramInfo[i]? with
+      | some p => p.binderInfo.isExplicit
+      | none => true
+    if explicit then out := out.push args[i]!
+  return out
+
+/-- the numeral of an expression, if it is one -/
+def numeralOf? (e : Expr) : Option Nat :=
+  match e with
+  | .lit (.natVal k) => some k
+  | _ =>
+    if e.isAppOfArity ``OfNat.ofNat 3 then
+      match e.appFn!.appArg! with
+      | .lit (.natVal k) => some k
+      | _ => none
+    else none
+
+/-- whether the size `e` of a finite type `Fin e` is a variable of the result, a numeral of at
+least `1`, a sum or a product of such, or a power whose base is such -/
+partial def goodSize (e : Expr) : MetaM Bool := do
+  let e := (← instantiateMVars e).headBeta
+  if e.isFVar then return true
+  if let some k := numeralOf? e then return 1 ≤ k
+  if e.isAppOfArity ``HPow.hPow 6 then return ← goodSize e.appFn!.appArg!
+  if e.isAppOfArity ``HAdd.hAdd 6 || e.isAppOfArity ``HMul.hMul 6 then
+    return (← goodSize e.appFn!.appArg!) && (← goodSize e.appArg!)
+  return false
+
+/-- a finite type `Fin e` of a type, outside the domains of its function types, whose size is not
+one that `goodSize` allows -/
+partial def badFin (e : Expr) : MetaM (Option Expr) := do
+  let e := (← instantiateMVars e).headBeta
+  match e with
+  | .forallE _ d b _ => withLocalDeclD `x d fun x => badFin (b.instantiate1 x)
+  | .lam _ d b _ => withLocalDeclD `x d fun x => badFin (b.instantiate1 x)
+  | .app .. =>
+    if e.isAppOfArity ``Fin 1 then
+      return if ← goodSize e.appArg! then none else some e
+    for a in e.getAppArgs do
+      if let some b ← badFin a then return some b
+    return none
+  | _ => return none
+
+/-- whether a set is a variable of the result, or a set of `allowedSets` at variables of the
+result, their fields or numerals -/
+def goodSet (s : Expr) : MetaM Bool := do
+  let s := (← instantiateMVars s).headBeta
+  if ← varOrField s then
+    -- a field of a structure is a set of `allowedSets` or a variable
+    match s.getAppFn with
+    | .const c _ => if !allowedSets.contains c then return false
+    | _ => pure ()
+    return true
+  match s.getAppFn with
+  | .const c _ =>
+    if allowedSets.contains c then
+      (← explicitArgs s).allM fun a => do
+        return (← varOrField a) || (numeralOf? a).isSome
+    else return false
+  | _ => return false
+
+/-- a subtype, or a type of the elements of a set, in a type whose predicate is not a membership
+in a set that `goodSet` allows -/
+partial def badSubtype (e : Expr) : MetaM (Option Expr) := do
+  let e := (← instantiateMVars e).headBeta
+  match e with
+  | .forallE _ d b _ =>
+    if let some x ← badSubtype d then return some x
+    withLocalDeclD `x d fun x => badSubtype (b.instantiate1 x)
+  | .lam _ d b _ => withLocalDeclD `x d fun x => badSubtype (b.instantiate1 x)
+  | .app .. =>
+    if e.isAppOfArity ``Subtype 2 then
+      let ok ← match e.appArg! with
+        | .lam _ d b _ => withLocalDeclD `x d fun x => do
+            let body := (← instantiateMVars (b.instantiate1 x)).headBeta
+            if body.isAppOfArity ``Membership.mem 5 then
+              let a3 := body.appFn!.appArg!; let a4 := body.appArg!
+              if a4 == x then goodSet a3 else if a3 == x then goodSet a4 else return false
+            else return false
+        | _ => pure false
+      unless ok do return some e
+    if e.isAppOfArity `Set.Elem 2 then
+      unless ← goodSet e.appArg! do return some e
+    for a in e.getAppArgs do
+      if let some b ← badSubtype a then return some b
+    return none
+  | _ => return none
 
 /-- whether a name lies in a namespace -/
 def inNamespace (ns n : Name) : Bool := ns.isPrefixOf n
@@ -266,6 +413,7 @@ structure Taken where
   numbers : Array Name
   numeral : Nat
   numeralAt : Name
+  premises : Array Name
 
 /-- a definition of `Sources.lean` without the namespace `Register.Sources` -/
 def short (c : Name) : String := (c.replacePrefix sourcesNamespace Name.anonymous).toString
@@ -335,12 +483,28 @@ def checkTheorem (n : Name) : TermElabM Taken := do
     let mut opens : Array Name := #[]
     let mut derived : Array Name := #[]
     let mut structures : Array Name := #[]
+    let mut premises : Array Name := #[]
     for x in xs do
       let ty ← instantiateMVars (← inferType x)
       let name₀ ← x.fvarId!.getUserName
       let tyStr ← ppExpr ty
       let tyLine := (tyStr.pretty 1000).replace "\n" " "
       let name := if name₀.hasMacroScopes then s!"[{tyStr}]" else s!"{name₀}"
+      -- a class: one of the listed classes, at variables of the result
+      let clsHead := match ty.headBeta.getAppFn with
+        | .const c _ => if allowedClasses.contains c then some c else none
+        | _ => none
+      if clsHead.isSome then
+        for a in ← explicitArgs ty.headBeta do
+          unless ← varOrField a do
+            throwError "class `{name}` of `{n}` has the type `{ty}`, whose argument `{a}` is not \
+              a variable of the result or a field of a structure at variables of the result: a \
+              class is a condition on a variable"
+        lines := lines.push s!"  {name} : {tyLine} (class)"
+        continue
+      if (← isClass? ty).isSome then
+        throwError "class `{name}` of `{n}` has the type `{ty}`, which is not one of the listed \
+          classes"
       if ← isProp ty then
         let fn := ty.headBeta.getAppFn
         match fn with
@@ -362,9 +526,9 @@ def checkTheorem (n : Name) : TermElabM Taken := do
               opens := opens.push c
             if inNamespace derivedNamespace c && !derived.contains c then
               derived := derived.push c
+            if !premises.contains c then
+              premises := premises.push c
             lines := lines.push s!"  {name} : {c}{tag} = {tyLine}"
-          else if allowedClasses.contains c then
-            lines := lines.push s!"  {name} : {c} (class)"
           else
             throwError "premise `{name}` of `{n}` has the type `{ty}`, whose head `{c}` is not a definition of Sources.lean"
         | _ => throwError "premise `{name}` of `{n}` has the type `{ty}`, which is not a definition of Sources.lean"
@@ -373,6 +537,15 @@ def checkTheorem (n : Name) : TermElabM Taken := do
         for h in hs do
           if !allowedObjects.contains h then
             throwError "object `{name}` of `{n}` has the type `{ty}`, whose head `{h}` is not an allowed object type"
+        if let some b ← badFin ty then
+          throwError "object `{name}` of `{n}` has the type `{ty}`, in which the finite type \
+            `{b}` stands outside the domain of a function type with a size that is not a variable \
+            of the result, a numeral of at least 1, a sum or a product of such, or a power of \
+            such: the type can be empty and so carries a condition"
+        if let some b ← badSubtype ty then
+          throwError "object `{name}` of `{n}` has the type `{ty}`, in which the subtype `{b}` \
+            has a predicate that is not a membership in a variable of the result or in a listed \
+            set: the predicate would carry a condition"
         let kind := if ty.getForallBody.isProp then "predicate object" else "object"
         lines := lines.push s!"  {name} : {kind}, {tyLine}"
         -- an object of a structure that carries clauses of the postulates, or a family of them
@@ -388,7 +561,24 @@ def checkTheorem (n : Name) : TermElabM Taken := do
     let openPart := if opens.isEmpty then "" else s!"; open {listed (opens.map short)}"
     lines := lines.push s!"  rests on: sources {listed (sources.map short)}{openPart}; derived {listed (derived.map short)}; structures {listed (structures.map shortStructure)}{tail}"
     let (numbers, numeral, numeralAt) ← numbersNamed 1000000 n
-    return { lines, sources, derived, structures, instances, concludes, numbers, numeral, numeralAt }
+    return { lines, sources, derived, structures, instances, concludes, numbers, numeral, numeralAt,
+             premises }
+
+/-- the premises that one result takes, by kind: those from a source, the open premises, the steps
+at leading order, the derived statements, the units and the conditions, with the structures of
+`carriers` of which it takes an object -/
+def kindsOf (t : Taken) : String :=
+  let pick (p : Name → Bool) : Array String := (t.premises.filter p).map short
+  let parts : List (String × Array String) :=
+    [("sources", pick fun c => sourceNamespaces.any (fun ns => inNamespace ns c)),
+     ("open", pick (inNamespace (sourcesNamespace ++ `Open))),
+     ("leading order", pick (inNamespace (sourcesNamespace ++ `Approx))),
+     ("derived", pick (inNamespace derivedNamespace)),
+     ("units", pick (inNamespace (sourcesNamespace ++ `Units))),
+     ("conditions", pick (inNamespace (sourcesNamespace ++ `Condition))),
+     ("structures", t.structures.map shortStructure)]
+  String.intercalate "; " ((parts.filter fun p => !p.2.isEmpty).map
+    fun p => s!"{p.1} {String.intercalate ", " p.2.toList}")
 
 /-- `#premises thm₁ thm₂ …`: the premise ledger of the named theorems -/
 elab "#premises " ids:ident+ : command => do
@@ -448,13 +638,16 @@ elab "#premises " ids:ident+ : command => do
   -- the derived statements that are concluded, in the order in which they are: each by a result
   -- that takes something from a source and whose own derived premises were concluded before
   let mut done : Array (Name × String) := #[]
+  let mut concluders : Array (Name × Name) := #[]
   for _ in [0:derivedAll.size + 1] do
     for d in derivedAll do
       unless done.any (fun p => p.1 == d) do
         match taken.find? (fun p => p.2.concludes.contains d
             && p.2.derived.all (fun d' => done.any (fun q => q.1 == d'))
             && !(p.2.sources.isEmpty && p.2.derived.isEmpty && p.2.structures.isEmpty)) with
-        | some p => done := done.push (d, s!"concluded by {p.1}")
+        | some p =>
+          done := done.push (d, s!"concluded by {p.1}")
+          concluders := concluders.push (d, p.1)
         | none =>
           match atEveryTime.find? (fun p => p.1 == d) with
           | some p =>
@@ -464,14 +657,37 @@ elab "#premises " ids:ident+ : command => do
   for d in derivedAll do
     unless done.any (fun p => p.1 == d) do
       throwError "the derived statement `{d}` is concluded by no result that takes something from a source and whose own derived premises are concluded without it, and is no such statement at every time"
+  -- a result that takes a derived statement which is another one at every time supposes, at every
+  -- time, the premises of the result that concludes the other one: the line `rests on:` names them
   let mut all : Array String := #[]
   for (_, t) in taken do
-    all := all ++ t.lines
+    let mut supposed : Array String := #[]
+    for d in t.derived do
+      if let some (_, c) := atEveryTime.find? (fun p => p.1 == d) then
+        if let some (_, r) := concluders.find? (fun p => p.1 == c) then
+          if let some (_, tr) := taken.find? (fun p => p.1 == r) then
+            supposed := supposed.push (s!"{short d} is {short c} at every time, so it supposes " ++
+              s!"at every time the premises of {r} ({kindsOf tr})")
+    let lines := if supposed.isEmpty then t.lines
+      else t.lines.set! (t.lines.size - 1)
+        (s!"{t.lines[t.lines.size - 1]!}; supposed at every time: " ++
+          String.intercalate "; and " supposed.toList)
+    all := all ++ lines
   for d in derivedAll do
     match done.find? (fun p => p.1 == d) with
     | some p => all := all.push s!"derived {short d} : {p.2}"
     | none => pure ()
-  all := all.push s!"{ids.size} results checked, every theorem of {resultsNamespace} before this command: every hypothesis is a definition of Sources.lean, NeZero or Nonempty, every object of an allowed type, every proposition, predicate or set that a hypothesis takes a variable of the result; every result takes something from a source or states an instance of a structure of the postulates; each of the {derivedAll.size} derived statements is concluded by a result or is such a statement at every time; no result names a constant of Numerics.lean, a decimal or a whole number above {numeralBound}, in its statement or in a definition under it, but for those that state an instance: {listed named}; the largest whole number that the others name is {largest}, in {largestAt}"
+  all := all.push s!"{ids.size} results checked, every theorem of {resultsNamespace} before this \
+    command: every class binder one of NeZero, Nonempty, Fintype, DecidableEq at variables of the \
+    result, every hypothesis a definition of Sources.lean, every object of an allowed type with \
+    no Fin of a size not allowed outside a domain and no subtype but a membership in a variable \
+    or a listed set, every proposition, predicate or set that a hypothesis takes a variable of \
+    the result; every result takes something from a source or states an instance of a structure \
+    of the postulates; each of the {derivedAll.size} derived statements is concluded by a result \
+    or is such a statement at every time; no result names a constant of Numerics.lean, a decimal \
+    or a whole number above {numeralBound}, in its statement or in a definition under it, but for \
+    those that state an instance: {listed named}; the largest whole number that the others name \
+    is {largest}, in {largestAt}"
   logInfo m!"{String.intercalate "\n" all.toList}"
 
 end Register.Premises

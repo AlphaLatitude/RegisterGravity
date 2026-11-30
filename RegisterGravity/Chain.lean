@@ -109,12 +109,12 @@ Thermodynamics:
   `hJ` itself, at leading order.
 * The first law, `d(ρV) = −p dV`, for a component of the universe; it gives the fluid equation
   and `w = −1` (`Cosmo.lean`).  Hypothesis `first_law`.
-* The horizon's thermal state (`Bridge.lean`, `Solution.lean`): each string's qubit is in the
-  thermal state of its tick at one inverse temperature `β` (`hthermal`, `Qubit.Tick.state`), and
-  the probability of a sense is that state's weight on the outcome that is the sense (`hq`; no
-  sign or value of `β` is needed, since the two senses have one energy, `hsense` of `Qubit.Tick`);
-  and, the strings being free between interactions (Postulate 1), the horizon's state is the
-  product of the strings' own thermal states, hypothesis `hfree`.
+* The horizon's thermal state (`Bridge.lean`, `Solution.lean`): each string is in the thermal
+  state over its two senses at one inverse temperature `β`, the probability of its first sense its
+  Gibbs weight among the two at their energies (`hthermal`, `hq`, `Sources.Thermo.senses_thermal`;
+  no sign or value of `β` is needed, since the two senses have one energy,
+  `Qubit.Tick.energy_eq`); and, the strings being free between interactions (Postulate 1), the
+  horizon's state is the product of the strings' own thermal states, hypothesis `hfree`.
 * In de Sitter space an observer held at acceleration `a` sees the temperature
   `k_BT = (ℏ/2πc)√(a² + a²_h)` [Deser–Levin], with `a_h` the surface gravity of the horizon, which
   `DeSitter.surface_gravity_eq` derives to be `a_Λ`; a case of the thermality of horizons, it
@@ -127,16 +127,17 @@ The energy of a string (`Carriers.lean`, `Cosmo.lean`):
   temperature, the thermal energy `k_BT_dS` (`Law.gibbsMean_eq`, `Carriers.string_energy`; within
   one step of it on a ladder of equal steps, `Law.gibbsLadder_within_step`).  What is derived
   around it:
-  the two outcomes of the string's qubit are its two senses; the free tick keeps each string of one
-  sense up to one and the same factor (`hsense` of `Qubit.Tick`, Sec. II: the shift leaves a string
-  of one sense as it is up to its global phase, Postulate 1, and that phase changes alike in either
-  sense, Postulate 2) and, the tick being linear, so is every state of the string
-  (`Qubit.Tick.phase_unique`): no turn of a relative phase enters, and the energy adds no state;
-  the factor is a phase, since a global phase is a factor of modulus one
-  (`Qubit.Tick.norm_scalar`), and any factor `e^{−iθ}` is a tick's (`Qubit.Tick.ofPhase`).
-* `hEs`: the strings' energies by Sec. II's definition of energy, the factor `e^{−iEt_c/ℏ}` on
-  every state of a string of energy `E` (`Sources.P1.string_energies`), so the tick of a string
-  that holds the mean energy is `e^{−i/L}` (`Cosmo.string_tick`).  A string's heat, the horizon's
+  the free tick multiplies each state of a string by a factor of modulus one (`Qubit.Tick.keeps`,
+  from the field `hfree`, Postulate 1's tick clause for a free string), so, the tick being linear,
+  it is one factor on all the string's states (`Qubit.Tick.one_factor`), the same in either sense
+  (`Qubit.Tick.same_factor`, from the field `hdir`, Postulate 2's clause on directions): no turn of
+  a relative phase enters (`Qubit.Tick.eq_smul_one`), and the energy adds no state; the factor is a
+  phase (`Qubit.Tick.norm_factor`), and any factor `e^{−iθ}` is a tick's (`Qubit.Tick.ofPhase`).
+* `hEs`: the strings' energies by Sec. II's definition of energy, the factor `e^{−iEt_c/ℏ}` of the
+  tick of a string of energy `E` (`Sources.P1.string_energies`, for the first sense; the factor of
+  the other sense is the same, `Qubit.Tick.factor_eq`), which is the factor on every state of the
+  string (`Qubit.Tick.eq_smul_one`), so the tick of a string that holds the mean energy is
+  `e^{−i/L}` (`Cosmo.string_tick`).  A string's heat, the horizon's
   temperature times its
   one bit, is `ln 2` of the mean energy and is the vacuum's energy per string, the Misner–Sharp energy `E_Λ`, one Landauer
   energy `k_BT ln 2` per string (`Cosmo.komar_misner_sharp`, `Cosmo.vacuum_per_string`,
@@ -164,9 +165,9 @@ The energy of a string (`Carriers.lean`, `Cosmo.lean`):
   (`Sources.P1.share_in_parts`); and the string carries the body's information when the tick
   keeps its phase against the body's (`Sources.P1.carriers_hold_phase`).  The body's energy on
   the string changes the string's phase and the body's together, so in a free tick the string's
-  phase changes by the body's change and by the turn of the rest of its energy, in one sense or
+  phase changes by the body's change and by the turn of the rest of its energy, one way or
   the other (`Sources.P1.phase_with_body`).  So the string parts from the body by `E_st_c/ℏ` per
-  tick in one sense or the other, with `E_s` the rest of its energy (`Main.slip_against_body`),
+  tick one way or the other, with `E_s` the rest of its energy (`Main.slip_against_body`),
   and the phase holds against the body exactly when the tick with that slip keeps a phase
   (`Law.keepsAgainstBody_either`).  Under the ticks the phase against the body follows the
   repeated tick of that slip alone, whatever the body's changes are, and inside the range, away from
@@ -200,12 +201,11 @@ response it served:
 * One string on each ring (`Shor`; the type of the horizon's state in `Bridge.horizon_entropy`, one
   sense for each ring): from the paper's definition of a cell, which
   holds one bit of each ring through it, so the bits on a ring's cells form one string of
-  Postulate 1.  A string is one qubit, and its two outcomes are the two senses (Sec. II).  The two
-  senses have the same energy, since the tick's phase changes alike in either sense, no law
-  depending on the ring's direction (Postulate 2, `hsense` of `Qubit.Tick`), so the thermal state
-  weights them equally (`Qubit.Tick.prob_state`), and two senses weighted equally hold one bit
-  (`one_bit`), all that a qubit holds; on the string's own thermal state, half the identity since
-  every state of a free string has one energy, the bit is `Main.string_one_bit`.
+  Postulate 1.  By a configuration of a free string the paper means one of its two senses, and it
+  takes a horizon's entropy to count the configurations of its strings (Sec. II).  The senses have
+  one energy (`Qubit.Tick.energy_eq`, from the field `hdir` of `Qubit.Tick`), so the thermal state
+  weights the two senses equally (`Entropy.gibbs_two_equal`), and two senses weighted equally hold
+  one bit (`one_bit`; for one string, `Main.string_one_bit`).
   `Bridge.horizon_entropy` derives from these
   the entropy of the strings, `card Loop · ln 2`, which is the definition `Shor` to relative order
   `2/L`.  The paper's Sec. II adds the bit's history, and its Sec. IV.E the mean energy of a string,
@@ -224,10 +224,12 @@ response it served:
   (Sec. II), which makes that share the same at every place and in every direction
   (`Symmetry.one_density`); it needs no solution of Einstein's equations.  `bulk_counts` and
   `ratio_of_areas` give its forms.
-* The pairing of a joint measurement (`Capacity.ceiling_in_step`): a joint measurement is one
-  measurement, so it reads one position, the same on every string of the qubits it measures,
-  which the shift keeps in step (Postulate 1); the joint outcome a position shows is the strings'
-  bits there (`Capacity.jointOutcome`), no function chosen.
+* The pairing of a joint measurement (`Capacity.ceiling_in_step`; Sec. IV.A: "A joint measurement
+  is one measurement, so its possible outcomes are the `L` positions, the same on every string of
+  the qubits it measures: the `L` cells, read at one tick (Postulate 1).  The outcome at a position
+  is the bits there."): the joint outcome a position shows is the strings' bits there
+  (`Capacity.jointOutcome`), no function chosen.  Which pairing the register holds, "the
+  postulates do not say which pairing".
 
 ## One bit per ring
 
@@ -248,10 +250,12 @@ horizon (`proper_distance`), the outer horizon drawn in by `GM/c²` (`sds_outer_
 area deficit (`area_deficit`), the push (`push`), the zero-gravity radius
 (`zero_gravity`), and the Misner–Sharp and Komar energies of the horizon (`komar_misner_sharp`).
 The closed geodesics of de Sitter space are derived (`Geodesics.lean`), as Sec. IV.D derives
-the great circles of the space at an instant; the Deser–Levin temperature is a hypothesis (`hDL`), and the limit up to
-which the solution has a horizon is not derived (`Numerics.cosmic_mass_beyond_nariai` certifies its
-number).  The constant `Λ` of the vacuum equations is fixed by the horizon of the solution without
-a mass having the radius of the largest ring, `R_Λ` (hypothesis `hdS` of the theorems that use `Λ`).
+the great circles of the space at an instant; the Deser–Levin temperature is a hypothesis (`hDL`);
+the limit up to which the solution has a horizon is derived in `Constant.lean` (`Reg.horizon_limit`,
+and with `Λ = 3/R_Λ²` `Main.horizon_limit_ratio`), and `Numerics.cosmic_mass_beyond_nariai`
+certifies its number.  The constant `Λ` of the vacuum equations is fixed by the horizon of the
+solution without a mass having the radius of the largest ring, `R_Λ` (hypothesis `hdS` of the
+theorems that use `Λ`).
 Sec. IV.D derives that from the rings: the solution is de Sitter space, all of whose closed
 geodesics have the length `2π√(3/Λ)`, a largest ring being one of them
 (`Space.cosmological_constant_of_sources`; `Solution.chain_from_sources` derives `hdS`).
@@ -356,9 +360,9 @@ use it) -/
 noncomputable def Rhor : ℝ := R.L ^ 2 / 4
 /-- **The entropy**, Eq. (S), in units of `k_B`: one bit, `ln 2`, for each largest ring.  Every
 ring carries exactly one string, since a cell holds one bit of each ring through it (the horizon's
-state in `Bridge.horizon_entropy` is one sense for each ring); a string is one qubit (Postulate 1); its two senses, its two outcomes, have the same energy
-(`hsense` of `Qubit.Tick`), so the thermal state weights them equally (`Qubit.Tick.prob_state`), and the string holds one bit (`one_bit`;
-on its own thermal state, half the identity, `Main.string_one_bit`); and every
+state in `Bridge.horizon_entropy` is one sense for each ring); its two senses have one energy
+(`Qubit.Tick.energy_eq`), so the thermal state weights them equally (`Entropy.gibbs_two_equal`),
+and the string holds one bit (`one_bit`, `Main.string_one_bit`); and every
 ring has half its cells inside any observer's horizon (`Bridge.horizon_entropy_count`); the horizon
 counts every ring, since its thermal state is a state of the strings alone, the thesis of the paper
 (`Bridge.horizonEntropy`, `Bridge.horizon_counts_every_ring`).
@@ -423,7 +427,10 @@ theorem quarter_lap : R.pi * R.RL / 2 = R.L * R.ℓc / 4 := by
 noncomputable def n (r : ℝ) : ℝ := r / R.ℓc
 /-- **The strings of a sphere that is not a horizon** (Sec. II, "Counting in the bulk"): its
 entropy over `k_B ln 2`, one bit per string, at the horizon's entropy per unit area `η`
-(`eta_eq`), `S = ηA`.  That a sphere of areal radius `r` holds this many strings,
+(`eta_eq`), `S = ηA`.  The strings that a sphere of a drawing holds have one bit each, so that the
+entropy of their state is their number times `ln 2` (`Bridge.strings_entropy`, for the strings of
+any set).  `Main.sphere_entropy` is stated for the count about a given point, not for its average.
+That a sphere of areal radius `r` holds this many strings,
 `(L²/4)(r/R_Λ)²`, averaged over its position, is derived ring by ring in `Bridge.sphere_strings`,
 to relative order `2/L`; this is the area law of a screen, and Sec. III takes the same density on
 every local horizon.  The register's own counts, the same at every distance from the body (`L` cells, with
@@ -559,13 +566,14 @@ theorem count_factor_pos : 0 < 1 - 2 / R.L + 4 / R.L ^ 2 := by
 /-- **`G` with the exact count** (Sec. III.C).  The horizon's entropy over its area with the count's
 `L²/4 − L/2 + 1` rings is `η(1 − 2/L + 4/L²)`, `η` the density with `L²/4` (`Bridge.counts_exact`);
 the `G` of Jacobson's step at that density is the leading-order `G` of Eq. (G) over
-`1 − 2/L + 4/L²`, and for `L ≥ 4` it exceeds it by at most `8/3L` of it. -/
+`1 − 2/L + 4/L²`, and for `L ≥ 4` it is at least that `G` and exceeds it by less than `8/3L` of
+it. -/
 theorem G_exact_bound (G : ℝ) (hL : 4 ≤ R.L)
     (hJ : G = R.c ^ 3 * R.kB / (4 * R.ℏ * (R.η * (1 - 2 / R.L + 4 / R.L ^ 2)))) :
     G * (1 - 2 / R.L + 4 / R.L ^ 2) = R.c ^ 3 * R.kB / (4 * R.ℏ * R.η) ∧
     0 ≤ G - R.c ^ 3 * R.kB / (4 * R.ℏ * R.η) ∧
     G - R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)
-      ≤ 8 / (3 * R.L) * (R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)) := by
+      < 8 / (3 * R.L) * (R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)) := by
   reg_facts R
   have hη : 0 < R.η := by rw [R.eta_eq]; positivity
   set G₀ := R.c ^ 3 * R.kB / (4 * R.ℏ * R.η) with hG₀
@@ -588,19 +596,20 @@ theorem G_exact_bound (G : ℝ) (hL : 4 ≤ R.L)
   · -- `G − G₀ = G₀(2L − 4)/D ≥ 0`
     rw [hG, sub_nonneg, le_div_iff₀ hD]
     nlinarith
-  · -- `(2L − 4)/D ≤ 8/3L`, since `3L(2L − 4) ≤ 8D`
+  · -- `(2L − 4)/D < 8/3L`, since `8D − 3L(2L − 4) = 2(L − 1)² + 30 > 0`
     rw [hG]
     have e : G₀ * R.L ^ 2 / (R.L ^ 2 - 2 * R.L + 4) - G₀
         = G₀ * (2 * R.L - 4) / (R.L ^ 2 - 2 * R.L + 4) := by
       rw [eq_div_iff hD0, sub_mul, div_mul_cancel₀ _ hD0]; ring
-    rw [e, div_le_iff₀ hD]
-    have h3 : 3 * R.L * (2 * R.L - 4) ≤ 8 * (R.L ^ 2 - 2 * R.L + 4) := by nlinarith
-    have h4 : G₀ * (2 * R.L - 4) * (3 * R.L) ≤ G₀ * (8 * (R.L ^ 2 - 2 * R.L + 4)) := by
-      have := mul_le_mul_of_nonneg_left h3 hG₀pos.le
+    rw [e, div_lt_iff₀ hD]
+    have h3 : 3 * R.L * (2 * R.L - 4) < 8 * (R.L ^ 2 - 2 * R.L + 4) := by
+      nlinarith [sq_nonneg (R.L - 1)]
+    have h4 : G₀ * (2 * R.L - 4) * (3 * R.L) < G₀ * (8 * (R.L ^ 2 - 2 * R.L + 4)) := by
+      have := mul_lt_mul_of_pos_left h3 hG₀pos
       linarith
     rw [show 8 / (3 * R.L) * G₀ * (R.L ^ 2 - 2 * R.L + 4)
         = G₀ * (8 * (R.L ^ 2 - 2 * R.L + 4)) / (3 * R.L) by ring]
-    rw [le_div_iff₀ (by positivity)]
+    rw [lt_div_iff₀ (by positivity)]
     linarith
 
 /-- The Planck length, defined from `G`. -/

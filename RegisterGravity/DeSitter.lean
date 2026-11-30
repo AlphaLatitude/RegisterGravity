@@ -15,6 +15,9 @@ Properties of the solution of `Chain.lean` that Secs. III, IV.C and IV.D use, de
 * `sds_outer_horizon`: with a mass, `ε = GM/c²` and `13ε < R_Λ`, the solution has a horizon between
   `R_Λ − ε − 2ε²/R_Λ` and `R_Λ − ε`, and none at or beyond `R_Λ − ε`: the outer horizon lies at
   `R_Λ − GM/c²` to first order in `M`.
+* `sds_inner_horizon`: with a mass, `m = GM/c² > 0` and `13m < R_Λ`, the solution has a horizon
+  between `2m` and `2m + 16m³/R_Λ²`, and none in `(0, 2m]`: a horizon of the black hole lies at
+  `2GM/c²` to within `16m³/R_Λ²`.
 * `horizon_period`, `horizon_temperature`: without a mass, the horizon's surface gravity is
   `a_Λ = c²/R_Λ`, its thermal period is the lap of the largest ring, `L` ticks, and with `I1` its
   temperature is `E_c/L`, the Gibbons–Hawking temperature.
@@ -200,6 +203,79 @@ theorem sds_outer_horizon (G M Λ : ℝ) (hdS : R.fSdS G 0 Λ R.RL = 0)
     have hle : (r - b) * (Rr ^ 2 - (r ^ 2 + r * b + b ^ 2)) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
     linarith
+
+/-- **The black hole's horizon with the cosmological constant** (Sec. IV.D).  With
+`m = GM/c² > 0` and `13m < R_Λ`, the solution about the mass, whose constant is that of the
+solution without it (`hdS`, `lambda_with_mass`), has a horizon between `2m` and
+`2m + 16m³/R_Λ²`, and `f < 0` on `(0, 2m]`, so no horizon lies at or inside `2m`: a horizon of the
+black hole lies at the Schwarzschild radius `2GM/c²` to within `16m³/R_Λ²` (the first-order shift is
+`8m³/R_Λ²`, which the statement does not state).  The proof is that of `sds_outer_horizon`: with
+`P(r) = R_Λ²r − 2mR_Λ² − r³ = f(r)·R_Λ²r` (`fSdS_mul`), `P(2m) = −8m³ < 0` and
+`P(2m + 16m³/R_Λ²) > 0`, and the intermediate value theorem.  A zero of `f` is taken as a horizon,
+as in `sds_outer_horizon`. -/
+theorem sds_inner_horizon (G M Λ : ℝ) (hdS : R.fSdS G 0 Λ R.RL = 0)
+    (hε : 0 < G * M / R.c ^ 2) (h13 : 13 * (G * M / R.c ^ 2) < R.RL) :
+    (∃ r ∈ Ioo (2 * (G * M / R.c ^ 2))
+        (2 * (G * M / R.c ^ 2) + 16 * (G * M / R.c ^ 2) ^ 3 / R.RL ^ 2), R.fSdS G M Λ r = 0) ∧
+      ∀ r, 0 < r → r ≤ 2 * (G * M / R.c ^ 2) → R.fSdS G M Λ r < 0 := by
+  have hRL := R.RL_pos
+  set ε := G * M / R.c ^ 2 with hεdef
+  set Rr := R.RL with hRr
+  have hfneg : ∀ r, 0 < r → Rr ^ 2 * r - 2 * ε * Rr ^ 2 - r ^ 3 < 0 → R.fSdS G M Λ r < 0 := by
+    intro r hr hP
+    have h := R.fSdS_mul G M Λ r hdS hr.ne'
+    rw [← hεdef, ← hRr] at h
+    have hpos : 0 < Rr ^ 2 * r := by positivity
+    by_contra hge
+    push Not at hge
+    have : 0 ≤ R.fSdS G M Λ r * (Rr ^ 2 * r) := mul_nonneg hge hpos.le
+    linarith
+  have hfpos : ∀ r, 0 < r → 0 < Rr ^ 2 * r - 2 * ε * Rr ^ 2 - r ^ 3 → 0 < R.fSdS G M Λ r := by
+    intro r hr hP
+    have h := R.fSdS_mul G M Λ r hdS hr.ne'
+    rw [← hεdef, ← hRr] at h
+    have hpos : 0 < Rr ^ 2 * r := by positivity
+    by_contra hle
+    push Not at hle
+    have : R.fSdS G M Λ r * (Rr ^ 2 * r) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hle hpos.le
+    linarith
+  -- the shift `16ε³/R_Λ²` is positive and below `ε/2`
+  have hδ0 : 0 < 16 * ε ^ 3 / Rr ^ 2 := by positivity
+  have hδ : 16 * ε ^ 3 / Rr ^ 2 < ε / 2 := by
+    rw [div_lt_iff₀ (by positivity)]
+    have : 169 * ε ^ 2 < Rr ^ 2 := by nlinarith
+    nlinarith
+  set b := 2 * ε + 16 * ε ^ 3 / Rr ^ 2 with hb
+  have hab : 2 * ε ≤ b := by rw [hb]; linarith
+  have ha0 : 0 < 2 * ε := by linarith
+  -- `P(2ε) = −8ε³ < 0`
+  have hPa : Rr ^ 2 * (2 * ε) - 2 * ε * Rr ^ 2 - (2 * ε) ^ 3 < 0 := by
+    have : 0 < (2 * ε) ^ 3 := by positivity
+    linarith
+  -- `P(b) = 16ε³ − b³ > 0`, since `b < 5ε/2`
+  have hPb : 0 < Rr ^ 2 * b - 2 * ε * Rr ^ 2 - b ^ 3 := by
+    have e : Rr ^ 2 * b - 2 * ε * Rr ^ 2 = 16 * ε ^ 3 := by
+      rw [hb]; field_simp; ring
+    have hb52 : b < 5 / 2 * ε := by rw [hb]; linarith
+    have hb0 : 0 < b := by linarith
+    have : b ^ 3 < (5 / 2 * ε) ^ 3 := pow_lt_pow_left₀ hb52 hb0.le (by norm_num)
+    have : (5 / 2 * ε) ^ 3 < 16 * ε ^ 3 := by
+      have : 0 < ε ^ 3 := by positivity
+      nlinarith
+    linarith
+  refine ⟨?_, ?_⟩
+  · have hcont : ContinuousOn (R.fSdS G M Λ) (Icc (2 * ε) b) := by
+      intro r hr
+      have hr0 : r ≠ 0 := (lt_of_lt_of_le ha0 hr.1).ne'
+      exact (R.hasDerivAt_fSdS G M Λ r hr0).continuousAt.continuousWithinAt
+    have hmem : (0 : ℝ) ∈ Ioo (R.fSdS G M Λ (2 * ε)) (R.fSdS G M Λ b) :=
+      ⟨hfneg _ ha0 hPa, hfpos b (by linarith) hPb⟩
+    obtain ⟨r, hr, hr0⟩ := intermediate_value_Ioo hab hcont hmem
+    exact ⟨r, hr, hr0⟩
+  · intro r hr hr2
+    apply hfneg r hr
+    have : 0 < r ^ 3 := by positivity
+    nlinarith
 
 /-- **The period of the horizon is the lap of the largest ring** (Sec. III; the content of the
 boundary condition of Sec. IV.D).  With `hdS`, the field of the solution without a mass at the

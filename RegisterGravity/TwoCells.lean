@@ -12,7 +12,10 @@ de Sitter space of radius `ρ`, the sphere of radius `ρ` of a real inner produc
 geodesics of that space run on its great circles (`Geodesic.IsGeodesic.greatCircle`), each closed,
 of length `2πρ`, and two of its points that are neither equal nor antipodal lie on exactly one
 great circle (`greatCircle_through`, `greatCircle_unique`).  That the space at an instant is the
-three-sphere itself, and no quotient of it, the rings give (`Space.sphere_rings`).
+three-sphere itself, and no quotient of it, the rings give (`Space.sphere_rings`).  On the sphere
+about a point at a quarter of a great circle from it, the observer's horizon, the great circle
+through two of its points a quarter of a circle apart lies on it and is a closed geodesic of
+space of length `2πρ` (`horizon_great_circles`).
 -/
 
 open RealInnerProductSpace Set
@@ -200,5 +203,62 @@ theorem geodesic_through_two (hρ : 0 < ρ) {p q : E} (hp : ‖p‖ = ρ) (hq : 
     exact (greatCircle_unique hρ o₂ n₂ m₂ o₁ n₁ m₁ p₂ q₂ p₁ q₁ hqp hqp')
 
 end Circles
+
+/-- **The great circles of the horizon's sphere** (Sec. IV.D: "The manifold puts him at the center
+of a two-sphere of area `4πR_Λ²`, each of its great circles a closed geodesic of a ring's
+length").  The space at an instant is the sphere of radius `ρ > 0` about the origin of a real
+inner product space `E`, and `o` is a point of it.  The sphere about `o` at a quarter of a great
+circle from it has the chord `s` with `s² = 2ρ²`, `s ≥ 0`.  The first part: it is the set of the
+points `x` with `⟪x, o⟫ = 0` and `‖x‖ = ρ`, which is `Crossing.sphere_round` at that `s`, where
+`1 − s²/2ρ² = 0`: a round sphere of radius `ρ` about the origin, in the hyperplane orthogonal to
+`o`, at a quarter of a great circle from `o` in space.  A great circle of the sphere is taken as
+`Crossing.greatCircle a b` for two of its points `a` and `b` a quarter of a circle apart,
+`⟪a, b⟫ = 0`.  The second part: that great circle lies on the sphere, and it is the path of a
+closed spacelike geodesic of space of length `2πρ` (`Geodesic.circleCurve` at unit angular
+speed).  With `ρ = R_Λ = Lℓ_c/2π` (`Reg.RL`) that length is `Lℓ_c`, that of a largest ring.  The
+statement does not take `dim E = 4`, so it does not show that the sphere is two-dimensional, and
+it does not compute the area `4πρ²` of a round sphere of radius `ρ`; the files compute no area
+(`Crossing.lean`).  It takes no premise. -/
+theorem horizon_great_circles {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {ρ s : ℝ} {o : E} (hρ : 0 < ρ) (ho : ‖o‖ = ρ) (hs0 : 0 ≤ s) (hs : s ^ 2 = 2 * ρ ^ 2) :
+    {x : E | ‖x‖ = ρ ∧ ‖x - o‖ = s} = {x | ⟪x, o⟫ = 0 ∧ ‖x‖ = ρ} ∧
+    ∀ a b : E, a ∈ {x : E | ‖x‖ = ρ ∧ ‖x - o‖ = s} → b ∈ {x : E | ‖x‖ = ρ ∧ ‖x - o‖ = s} →
+      ⟪a, b⟫ = 0 →
+      Crossing.greatCircle a b ⊆ {x : E | ‖x‖ = ρ ∧ ‖x - o‖ = s} ∧
+      ∃ γ : Geodesic.Curve ℝ E, Geodesic.IsGeodesic (ρ ^ 2) γ ∧ Geodesic.IsSpacelike γ ∧
+        Geodesic.InSpace γ ∧ Geodesic.HasLength γ (2 * Real.pi * ρ) ∧
+        range (fun t => (γ.pos t).2) = Crossing.greatCircle a b := by
+  have hκ : 1 - s ^ 2 / (2 * ρ ^ 2) = 0 := by rw [hs]; field_simp; ring
+  have hround := Crossing.sphere_round (E := E) hρ.ne' ho hs0 hρ.le
+    (show ρ ^ 2 = s ^ 2 - s ^ 4 / (4 * ρ ^ 2) by
+      have : s ^ 4 = (s ^ 2) ^ 2 := by ring
+      rw [this, hs]; field_simp; ring)
+  rw [hκ] at hround
+  have hset : {x : E | ‖x‖ = ρ ∧ ‖x - o‖ = s} = {x | ⟪x, o⟫ = 0 ∧ ‖x‖ = ρ} := by
+    rw [hround]
+    ext x
+    simp only [mem_ofPred_eq, zero_smul, zero_add]
+    constructor
+    · rintro ⟨y, hy, hny, rfl⟩
+      exact ⟨hy, hny⟩
+    · rintro ⟨hx, hnx⟩
+      exact ⟨x, hx, hnx, rfl⟩
+  refine ⟨hset, fun a b ha hb hab => ?_⟩
+  rw [hset] at ha hb ⊢
+  obtain ⟨hao, han⟩ := ha
+  obtain ⟨hbo, hbn⟩ := hb
+  refine ⟨?_, ?_⟩
+  · rintro x ⟨u, v, huv, rfl⟩
+    refine ⟨?_, ?_⟩
+    · rw [Crossing.inner_comb, hao, hbo]; ring
+    · have e := Crossing.norm_comb_sq hab han hbn u v
+      rw [huv, one_mul] at e
+      exact (pow_left_inj₀ (norm_nonneg _) hρ.le two_ne_zero).1 e
+  · have hg := Geodesic.circleCurve_geodesic (ω := 1) hab han hbn
+    have hsp := Geodesic.circleCurve_spacelike (ω := 1) hab han hbn hρ one_ne_zero
+    have hl := hg.hasLength (by positivity) hsp
+    rw [Real.sqrt_sq hρ.le] at hl
+    exact ⟨Geodesic.circleCurve a b 1, hg, hsp, Geodesic.circleCurve_inSpace, hl,
+      circleCurve_range⟩
 
 end TwoCells

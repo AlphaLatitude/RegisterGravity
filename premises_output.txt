@@ -2,20 +2,30 @@ Register.Main.count
   L : object, ℕ
   H : object, Horizon L
   rests on: sources none; derived none; structures Horizon
+Register.Main.symmetry_of_space
+  L : object, ℕ
+  H : object, Horizon L
+  Slot : object, Type u_1
+  V : object, Type u_2
+  f : object, H.Cell → H.Loop → V
+  hsym : Register.Sources.P2.homogeneous = P2.homogeneous H f
+  hdir : Register.Sources.P2.directions = P2.directions H f
+  Closes : predicate object, Slot → Prop
+  hclose : Register.Sources.P1.slice_qubits = P1.slice_qubits H Closes
+  rests on: sources P2.homogeneous, P2.directions, P1.slice_qubits; derived none; structures Horizon
 Register.Main.horizon_entropy
   L : object, ℕ
   H : object, Horizon L
   R : object, Register.Reg
   hRL : Register.Sources.Condition.same_L  (condition) = Condition.same_L R L
-  [NeZero L] : NeZero (class)
   T : object, H.Loop → Register.Qubit.Tick L
   β : object, ℝ
   En : object, ℂ → ℝ
   P : object, (H.Loop → Bool) → ℝ
   q : object, H.Loop → ℝ
   hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H P q
-  hq : Register.Sources.Thermo.sense_from_state = Thermo.sense_from_state H T β En q
-  rests on: sources Thermo.free_strings, Thermo.sense_from_state; derived none; structures Horizon, Qubit.Tick
+  hq : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
+  rests on: sources Thermo.free_strings, Thermo.senses_thermal; derived none; structures Horizon, Qubit.Tick
 Register.Main.jacobson_step
   L : object, ℕ
   H : object, Horizon L
@@ -90,14 +100,13 @@ Register.Main.jacobson_G_exact
   rh : object, ℝ
   hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
   hrh : Register.Sources.Condition.horizon_radius  (condition) = Condition.horizon_radius R G Λ rh
-  [NeZero L] : NeZero (class)
   T : object, H.Loop → Register.Qubit.Tick L
   β : object, ℝ
   En : object, ℂ → ℝ
   P : object, (H.Loop → Bool) → ℝ
   q : object, H.Loop → ℝ
   hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H P q
-  hq : Register.Sources.Thermo.sense_from_state = Thermo.sense_from_state H T β En q
+  hq : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
   hhor : Register.Sources.P1.horizon_entropy = P1.horizon_entropy H R η l₀ x₀ rh P
   M : object, Register.Einstein.Spacetime
   hcl : Register.Sources.Derived.clausius  (derived in Main.lean) = Derived.clausius H R η M
@@ -107,7 +116,7 @@ Register.Main.jacobson_G_exact
   hweak : Register.Sources.Geometry.weak_field = Geometry.weak_field M p A
   hdust : Register.Sources.Condition.dust  (condition) = Condition.dust R M p ρ
   hN : Register.Sources.Condition.newton_G  (condition) = Condition.newton_G R G A ρ
-  rests on: sources P2.homogeneous, P2.directions, Thermo.free_strings, Thermo.sense_from_state, P1.horizon_entropy, Geometry.weak_field; derived Derived.deSitter_horizon, Derived.clausius; structures Horizon, Qubit.Tick
+  rests on: sources P2.homogeneous, P2.directions, Thermo.free_strings, Thermo.senses_thermal, P1.horizon_entropy, Geometry.weak_field; derived Derived.deSitter_horizon, Derived.clausius; structures Horizon, Qubit.Tick
 Register.Main.G_leading_order
   L : object, ℕ
   H : object, Horizon L
@@ -129,19 +138,17 @@ Register.Main.chain
   f : object, H.Cell → H.Loop → V
   hsym : Register.Sources.P2.homogeneous = P2.homogeneous H f
   hdir : Register.Sources.P2.directions = P2.directions H f
-  [NeZero L] : NeZero (class)
   T : object, H.Loop → Register.Qubit.Tick L
   β : object, ℝ
   En : object, ℂ → ℝ
-  ρ : object, H.Loop → Register.Qubit.Op
-  hthermal : Register.Sources.Thermo.thermal_state = Thermo.thermal_state H T β En ρ
-  Pst : object, (H.Loop → Bool) → ℝ
   q : object, H.Loop → ℝ
+  hthermal : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
+  Pst : object, (H.Loop → Bool) → ℝ
   hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H Pst q
   read : object, (l : H.Loop) → ↥(H.cells l) → ℝ
   halike : Register.Sources.P1.bits_alike = P1.bits_alike H read
   geom : object, Slot → Gm
-  hgeom : Register.Sources.P1.geometry_qubits = P1.geometry_qubits H f ρ read Pst geom
+  hgeom : Register.Sources.P1.geometry_qubits = P1.geometry_qubits H f q read Pst geom
   Closes : predicate object, Slot → Prop
   hclose : Register.Sources.P1.slice_qubits = P1.slice_qubits H Closes
   sp : object, Sp
@@ -176,9 +183,7 @@ Register.Main.chain
   hrh : Register.Sources.Condition.horizon_radius  (condition) = Condition.horizon_radius R G Λ rh
   Temp : object, ℝ
   I1 : Register.Sources.Thermo.horizon_thermal = Thermo.horizon_thermal R (-R.gSdS G 0 Λ rh) Temp
-  hRL : Register.Sources.Condition.same_L  (condition) = Condition.same_L R L
-  hq : Register.Sources.Thermo.sense_from_state = Thermo.sense_from_state H T β En q
-  rests on: sources P2.homogeneous, P2.directions, Thermo.thermal_state, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn, Geometry.weak_field, Thermo.horizon_thermal, Thermo.sense_from_state; derived Derived.clausius; structures Horizon, Horizon.Positions, Qubit.Op, Qubit.Tick
+  rests on: sources P2.homogeneous, P2.directions, Thermo.senses_thermal, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn, Geometry.weak_field, Thermo.horizon_thermal; derived Derived.clausius; structures Horizon, Horizon.Positions, Qubit.Tick
 Register.Main.deSitter_horizon
   L : object, ℕ
   H : object, Horizon L
@@ -192,19 +197,17 @@ Register.Main.deSitter_horizon
   f : object, H.Cell → H.Loop → V
   hsym : Register.Sources.P2.homogeneous = P2.homogeneous H f
   hdir : Register.Sources.P2.directions = P2.directions H f
-  [NeZero L] : NeZero (class)
   T : object, H.Loop → Register.Qubit.Tick L
   β : object, ℝ
   En : object, ℂ → ℝ
-  ρ : object, H.Loop → Register.Qubit.Op
-  hthermal : Register.Sources.Thermo.thermal_state = Thermo.thermal_state H T β En ρ
-  Pst : object, (H.Loop → Bool) → ℝ
   q : object, H.Loop → ℝ
+  hthermal : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
+  Pst : object, (H.Loop → Bool) → ℝ
   hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H Pst q
   read : object, (l : H.Loop) → ↥(H.cells l) → ℝ
   halike : Register.Sources.P1.bits_alike = P1.bits_alike H read
   geom : object, Slot → Gm
-  hgeom : Register.Sources.P1.geometry_qubits = P1.geometry_qubits H f ρ read Pst geom
+  hgeom : Register.Sources.P1.geometry_qubits = P1.geometry_qubits H f q read Pst geom
   Closes : predicate object, Slot → Prop
   hclose : Register.Sources.P1.slice_qubits = P1.slice_qubits H Closes
   sp : object, Sp
@@ -227,7 +230,7 @@ Register.Main.deSitter_horizon
   hslice : Register.Sources.P1.slice_form_qubits = P1.slice_form_qubits H R sp embedSp
   hdrawn : Register.Sources.P2.rings_drawn = P2.rings_drawn H P R sp embedSp x₀
   G : object, ℝ
-  rests on: sources P2.homogeneous, P2.directions, Thermo.thermal_state, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn; derived Derived.clausius; structures Horizon, Horizon.Positions, Qubit.Op, Qubit.Tick
+  rests on: sources P2.homogeneous, P2.directions, Thermo.senses_thermal, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn; derived Derived.clausius; structures Horizon, Horizon.Positions, Qubit.Tick
 Register.Main.cell_from_G
   R : object, Register.Reg
   G : object, ℝ
@@ -382,6 +385,21 @@ Register.Main.temperature_floor
   hrh : Register.Sources.Condition.horizon_radius  (condition) = Condition.horizon_radius R G Λ rh
   hDL : Register.Sources.Thermo.deser_levin = Thermo.deser_levin R G Λ rh a T'
   rests on: sources Thermo.deser_levin; derived Derived.deSitter_horizon; structures none
+Register.Main.temperature_near_body
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  r : object, ℝ
+  rh : object, ℝ
+  T' : object, ℝ
+  TN : object, ℝ
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  hrh : Register.Sources.Condition.horizon_radius  (condition) = Condition.horizon_radius R G Λ rh
+  hpp : Register.Sources.Condition.pos  (condition) = Condition.pos (G * M / r ^ 2 - R.c ^ 2 * r / R.RL ^ 2)
+  hDL : Register.Sources.Thermo.deser_levin = Thermo.deser_levin R G Λ rh (R.gSdS G M Λ r) T'
+  I1N : Register.Sources.Thermo.horizon_thermal = Thermo.horizon_thermal R (G * M / r ^ 2) TN
+  rests on: sources Thermo.deser_levin, Thermo.horizon_thermal; derived Derived.deSitter_horizon; structures none
 Register.Main.equation_of_state
   Rt : object, ℝ → Register.Reg
   hL : Register.Sources.P1.constant_L = P1.constant_L Rt
@@ -397,7 +415,7 @@ Register.Main.equation_of_state
   rests on: sources P1.constant_L, P1.constant_cell, Thermo.first_law; derived none; structures none
 Register.Main.ceiling
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype Cell] : Fintype Cell (class)
   N : object, ℕ
   L : object, ℕ
   hN : Register.Sources.Condition.one_le  (condition) = Condition.one_le N
@@ -408,6 +426,24 @@ Register.Main.ceiling
   hout : Register.Sources.P1.outcomes_at_positions = P1.outcomes_at_positions pr e b
   hrandom : Register.Sources.Condition.random_state  (condition) = Condition.random_state pr
   rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
+Register.Main.ceiling_from_G_Lambda
+  Cell : object, Type u_1
+  [Fintype Cell] : Fintype Cell (class)
+  R : object, Register.Reg
+  G : object, ℝ
+  Λ : object, ℝ
+  N : object, ℕ
+  L : object, ℕ
+  hL : Register.Sources.P1.ring_cells = P1.ring_cells Cell L
+  e : object, Cell → Fin (2 ^ (N - 1))
+  b : object, Cell → Bool
+  pr : object, Fin (2 ^ (N - 1)) → Bool → ℝ
+  hout : Register.Sources.P1.outcomes_at_positions = P1.outcomes_at_positions pr e b
+  hrandom : Register.Sources.Condition.random_state  (condition) = Condition.random_state pr
+  hJ : Register.Sources.Derived.jacobson_G  (derived in Main.lean) = Derived.jacobson_G R G
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  hRL : Register.Sources.Condition.same_L  (condition) = Condition.same_L R L
+  rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived Derived.jacobson_G, Derived.deSitter_horizon; structures none
 Register.Main.einstein
   L : object, ℕ
   H : object, Horizon L
@@ -513,6 +549,15 @@ Register.Main.horizon_drawn_in
   hε : Register.Sources.Condition.pos  (condition) = Condition.pos (G * M / R.c ^ 2)
   h13 : Register.Sources.Condition.small_mass  (condition) = Condition.small_mass R G M
   rests on: sources none; derived Derived.deSitter_horizon; structures none
+Register.Main.black_hole_circle
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  hΛ : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  hε : Register.Sources.Condition.pos  (condition) = Condition.pos (G * M / R.c ^ 2)
+  h13 : Register.Sources.Condition.small_mass  (condition) = Condition.small_mass R G M
+  rests on: sources none; derived Derived.deSitter_horizon; structures none
 Register.Main.register_in_band
   rests on: sources none; derived none; structures none; states an instance of Horizon
 Register.Main.register_finite
@@ -522,8 +567,7 @@ Register.Main.register_finite
 Register.Main.register_even
   L : object, ℕ
   H : object, Horizon L
-  P : object, H.Positions
-  rests on: sources none; derived none; structures Horizon, Horizon.Positions
+  rests on: sources none; derived none; structures Horizon
 Register.Main.ring_through_two_cells
   L : object, ℕ
   H : object, Horizon L
@@ -540,9 +584,17 @@ Register.Main.projective_plane
   H : object, Horizon L
   h6 : Register.Sources.Condition.six_le  (condition) = Condition.six_le L
   rests on: sources none; derived none; structures Horizon
+Register.Main.plane_symmetries
+  L : object, ℕ
+  H : object, Horizon L
+  V : object, Type u_1
+  f : object, H.Cell → H.Loop → V
+  hsym : Register.Sources.P2.homogeneous = P2.homogeneous H f
+  x : object, H.Cell
+  y : object, H.Cell
+  rests on: sources P2.homogeneous; derived none; structures Horizon
 Register.Main.rings_cross_horizon
   L : object, ℕ
-  [NeZero L] : NeZero (class)
   H : object, Horizon L
   Pos : object, H.Positions
   R : object, Register.Reg
@@ -554,8 +606,8 @@ Register.Main.rings_cross_horizon
   P : object, (H.Loop → Bool) → ℝ
   q : object, H.Loop → ℝ
   hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H P q
-  hq : Register.Sources.Thermo.sense_from_state = Thermo.sense_from_state H T β En q
-  rests on: sources Thermo.free_strings, Thermo.sense_from_state; derived none; structures Horizon, Horizon.Positions, Qubit.Tick
+  hq : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
+  rests on: sources Thermo.free_strings, Thermo.senses_thermal; derived none; structures Horizon, Horizon.Positions, Qubit.Tick
 Register.Main.opposite_halfway
   L : object, ℕ
   H : object, Horizon L
@@ -567,23 +619,7 @@ Register.Main.opposite_halfway
 Register.Main.string_one_bit
   L : object, ℕ
   T : object, Register.Qubit.Tick L
-  β : object, ℝ
   En : object, ℂ → ℝ
-  rests on: sources none; derived none; structures Qubit.Tick
-Register.Main.share_of_bits
-  L : object, ℕ
-  [NeZero L] : NeZero (class)
-  m : object, ℕ
-  n : object, ℕ
-  S : object, Type u_1
-  [Fintype S] : object, Fintype S
-  T : object, Register.Qubit.Tick L
-  β : object, ℝ
-  En : object, ℂ → ℝ
-  ms : object, S → ℕ
-  ns : object, S → ℕ
-  p : object, S → ℝ
-  hmix : Register.Sources.Condition.string_mixture  (condition) = Condition.string_mixture T β En ms ns p
   rests on: sources none; derived none; structures Qubit.Tick
 Register.Main.area_in_cells
   R : object, Register.Reg
@@ -647,7 +683,7 @@ Register.Main.komar_mass
   rests on: sources none; derived Derived.schwarzschild_deSitter; structures none
 Register.Main.ceiling_in_step
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype Cell] : Fintype Cell (class)
   N : object, ℕ
   L : object, ℕ
   hN : Register.Sources.Condition.one_le  (condition) = Condition.one_le N
@@ -659,7 +695,7 @@ Register.Main.ceiling_in_step
   rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
 Register.Main.ceiling_logical
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype Cell] : Fintype Cell (class)
   N : object, ℕ
   L : object, ℕ
   hL : Register.Sources.P1.ring_cells = P1.ring_cells Cell L
@@ -672,8 +708,8 @@ Register.Main.ceiling_logical
 Register.Main.one_cell_block
   Cell : object, Type u_1
   K : object, Type u_2
-  [Fintype Cell] : object, Fintype Cell
-  [DecidableEq K] : object, DecidableEq K
+  [Fintype Cell] : Fintype Cell (class)
+  [DecidableEq K] : DecidableEq K (class)
   e : object, Cell → K
   b : object, Cell → Bool
   pr : object, K → Bool → ℝ
@@ -688,9 +724,9 @@ Register.Main.coding_step
   K : object, Type u_1
   W : object, Type u_2
   Cell : object, Type u_3
-  [Fintype K] : object, Fintype K
-  [Fintype W] : object, Fintype W
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype K] : Fintype K (class)
+  [Fintype W] : Fintype W (class)
+  [Fintype Cell] : Fintype Cell (class)
   N : object, ℕ
   L : object, ℕ
   hN : Register.Sources.Condition.one_le  (condition) = Condition.one_le N
@@ -714,9 +750,9 @@ Register.Main.repetition_code
   K : object, Type u_1
   W : object, Type u_2
   Cell : object, Type u_3
-  [Fintype K] : object, Fintype K
-  [Fintype W] : object, Fintype W
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype K] : Fintype K (class)
+  [Fintype W] : Fintype W (class)
+  [Fintype Cell] : Fintype Cell (class)
   N : object, ℕ
   L : object, ℕ
   hK : Register.Sources.Condition.card_outcomes  (condition) = Condition.card_outcomes K N
@@ -739,9 +775,9 @@ Register.Main.line_code
   K : object, Type u_1
   W : object, Type u_2
   Cell : object, Type u_3
-  [Fintype K] : object, Fintype K
-  [Fintype W] : object, Fintype W
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype K] : Fintype K (class)
+  [Fintype W] : Fintype W (class)
+  [Fintype Cell] : Fintype Cell (class)
   code : object, Register.Coding.LineCode n
   q : object, ZMod 2 → ℝ
   s : object, ZMod 2
@@ -844,11 +880,62 @@ Register.Main.carriers_share
   hκ : Register.Sources.Thermo.equipartition = Thermo.equipartition κ εc Ta
   hκN : Register.Sources.Thermo.equipartition = Thermo.equipartition κ (M * R.c ^ 2 / R.Ns r) TN
   rests on: sources Thermo.horizon_thermal, P1.energy_in_carriers, Thermo.equipartition; derived Derived.jacobson_G; structures none
+Register.Main.share_at_pull
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  r : object, ℝ
+  a : object, ℝ
+  b : object, ℝ
+  Ncar : object, ℝ
+  ha0 : Register.Sources.Condition.pos  (condition) = Condition.pos a
+  hNcar : Register.Sources.Condition.carrier_fraction  (condition) = Condition.carrier_fraction R b Ncar r
+  hab : Register.Sources.Derived.share_acceleration  (derived in Main.lean) = Derived.share_acceleration a (G * M / r ^ 2) b
+  rests on: sources none; derived Derived.share_acceleration; structures none
+Register.Main.newton_on_solution
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  α : object, ℝ → ℝ
+  β : object, ℝ → ℝ
+  r₁ : object, ℝ
+  r₂ : object, ℝ
+  r : object, ℝ
+  T : object, ℝ
+  hsol : Register.Sources.Derived.schwarzschild_deSitter  (derived in Main.lean) = Derived.schwarzschild_deSitter R G M Λ α β r₁ r₂
+  hr : Register.Sources.Condition.between  (condition) = Condition.between r r₁ r₂
+  hJ : Register.Sources.Derived.jacobson_G  (derived in Main.lean) = Derived.jacobson_G R G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  I1 : Register.Sources.Thermo.horizon_thermal = Thermo.horizon_thermal R (R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r) T
+  rests on: sources Thermo.horizon_thermal; derived Derived.schwarzschild_deSitter, Derived.jacobson_G; structures none
+Register.Main.share_on_solution
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  α : object, ℝ → ℝ
+  β : object, ℝ → ℝ
+  r₁ : object, ℝ
+  r₂ : object, ℝ
+  r : object, ℝ
+  Ta : object, ℝ
+  a : object, ℝ
+  b : object, ℝ
+  Ncar : object, ℝ
+  hsol : Register.Sources.Derived.schwarzschild_deSitter  (derived in Main.lean) = Derived.schwarzschild_deSitter R G M Λ α β r₁ r₂
+  hr : Register.Sources.Condition.between  (condition) = Condition.between r r₁ r₂
+  hJ : Register.Sources.Derived.jacobson_G  (derived in Main.lean) = Derived.jacobson_G R G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  hNcar : Register.Sources.Condition.carrier_fraction  (condition) = Condition.carrier_fraction R b Ncar r
+  hab : Register.Sources.Derived.share_acceleration  (derived in Main.lean) = Derived.share_acceleration a (G * M / r ^ 2) b
+  I1a : Register.Sources.Thermo.horizon_thermal = Thermo.horizon_thermal R a Ta
+  rests on: sources Thermo.horizon_thermal; derived Derived.schwarzschild_deSitter, Derived.jacobson_G, Derived.share_acceleration; structures none
 Register.Main.share_amplitude
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
-  [DecidableEq Cell] : object, DecidableEq Cell
-  [Nonempty Cell] : Nonempty (class)
+  [Fintype Cell] : Fintype Cell (class)
+  [DecidableEq Cell] : DecidableEq Cell (class)
   R : object, Register.Reg
   held : object, Finset Cell → ℝ
   read : object, Cell → ℝ
@@ -1039,6 +1126,39 @@ Register.Main.near_limit
   hgN : Register.Sources.Condition.pos  (condition) = Condition.pos gN
   hlaw : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a gN
   rests on: sources none; derived Derived.galactic_law; structures none
+Register.Main.carriers_near
+  R : object, Register.Reg
+  a : object, ℝ
+  gN : object, ℝ
+  b : object, ℝ
+  hgN : Register.Sources.Condition.pos  (condition) = Condition.pos gN
+  hab : Register.Sources.Derived.share_acceleration  (derived in Main.lean) = Derived.share_acceleration a gN b
+  hlaw : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a gN
+  rests on: sources none; derived Derived.share_acceleration, Derived.galactic_law; structures none
+Register.Main.departure_falls
+  R : object, Register.Reg
+  a₁ : object, ℝ
+  a₂ : object, ℝ
+  g₁ : object, ℝ
+  g₂ : object, ℝ
+  hg : Register.Sources.Condition.between  (condition) = Condition.between g₂ 0 g₁
+  hlaw₁ : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a₁ g₁
+  hlaw₂ : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a₂ g₂
+  rests on: sources none; derived Derived.galactic_law; structures none
+Register.Main.departure_inward
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  r₁ : object, ℝ
+  r₂ : object, ℝ
+  a₁ : object, ℝ
+  a₂ : object, ℝ
+  hG : Register.Sources.Condition.pos  (condition) = Condition.pos G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  hr : Register.Sources.Condition.between  (condition) = Condition.between r₁ 0 r₂
+  hlaw₁ : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a₁ (G * M / r₁ ^ 2)
+  hlaw₂ : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a₂ (G * M / r₂ ^ 2)
+  rests on: sources none; derived Derived.galactic_law; structures none
 Register.Main.deep_limit
   R : object, Register.Reg
   a : object, ℝ
@@ -1059,20 +1179,51 @@ Register.Main.tully_fisher
   hr : Register.Sources.Condition.pos  (condition) = Condition.pos r
   hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds (fun s => √(a0 * (G * M / s ^ 2))) v
   rests on: sources none; derived Derived.circular_speeds; structures none
+Register.Main.tully_fisher_bound
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  r : object, ℝ
+  a : object, ℝ → ℝ
+  v : object, ℝ → ℝ
+  hG : Register.Sources.Condition.pos  (condition) = Condition.pos G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  hr : Register.Sources.Condition.pos  (condition) = Condition.pos r
+  hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds a v
+  hlaw : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R (a r) (G * M / r ^ 2)
+  rests on: sources none; derived Derived.circular_speeds, Derived.galactic_law; structures none
+Register.Main.tully_fisher_limit
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  v : object, ℝ → ℝ
+  hG : Register.Sources.Condition.pos  (condition) = Condition.pos G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds (fun s => G * M / s ^ 2 / (1 - Real.exp (-√(G * M / s ^ 2 / R.a0)))) v
+  rests on: sources none; derived Derived.circular_speeds; structures none
 Register.Main.classical_share
   a0 : object, ℝ
   gN : object, ℝ
-  a : object, ℝ
   b : object, ℝ
   r : object, ℝ
+  a : object, ℝ → ℝ
   v : object, ℝ → ℝ
   ha0 : Register.Sources.Condition.pos  (condition) = Condition.pos a0
   hgN : Register.Sources.Condition.pos  (condition) = Condition.pos gN
   hb : Register.Sources.Condition.classical_share  (condition) = Condition.classical_share b gN a0
-  hab : Register.Sources.Derived.share_acceleration  (derived in Main.lean) = Derived.share_acceleration a gN b
-  hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds (fun x => a) v
+  hab : Register.Sources.Derived.share_acceleration  (derived in Main.lean) = Derived.share_acceleration (a r) gN b
+  hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds a v
   hr : Register.Sources.Condition.pos  (condition) = Condition.pos r
   rests on: sources none; derived Derived.share_acceleration, Derived.circular_speeds; structures none
+Register.Main.classical_share_far
+  a0 : object, ℝ
+  G : object, ℝ
+  M : object, ℝ
+  v : object, ℝ → ℝ
+  hG : Register.Sources.Condition.pos  (condition) = Condition.pos G
+  hM : Register.Sources.Condition.pos  (condition) = Condition.pos M
+  hv : Register.Sources.Derived.circular_speeds  (derived in Main.lean) = Derived.circular_speeds (fun s => G * M / s ^ 2 + a0) v
+  rests on: sources none; derived Derived.circular_speeds; structures none
 Register.Main.scale_mean
   R : object, Register.Reg
   gN : object, ℝ
@@ -1117,6 +1268,40 @@ Register.Main.zero_gravity
   hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
   hz : Register.Sources.Condition.zero_field  (condition) = Condition.zero_field R G M Λ rz
   rests on: sources none; derived Derived.deSitter_horizon; structures none
+Register.Main.horizon_limit_ratio
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  rests on: sources none; derived Derived.deSitter_horizon; structures none
+Register.Main.pull_at_balance
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  rz : object, ℝ
+  a : object, ℝ
+  hrz : Register.Sources.Condition.pos  (condition) = Condition.pos rz
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  hz : Register.Sources.Condition.zero_field  (condition) = Condition.zero_field R G M Λ rz
+  hh : Register.Sources.Condition.at_most_half  (condition) = Condition.at_most_half √(R.c ^ 2 * rz / R.RL ^ 2 / R.a0)
+  hlaw : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a (G * M / rz ^ 2)
+  rests on: sources none; derived Derived.deSitter_horizon, Derived.galactic_law; structures none
+Register.Main.pull_beyond_balance
+  R : object, Register.Reg
+  G : object, ℝ
+  M : object, ℝ
+  Λ : object, ℝ
+  rz : object, ℝ
+  r : object, ℝ
+  a : object, ℝ
+  hr : Register.Sources.Condition.between  (condition) = Condition.between rz 0 r
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  hz : Register.Sources.Condition.zero_field  (condition) = Condition.zero_field R G M Λ rz
+  hh : Register.Sources.Condition.at_most_half  (condition) = Condition.at_most_half √(R.c ^ 2 * rz / R.RL ^ 2 / R.a0)
+  hlaw : Register.Sources.Derived.galactic_law  (derived in Main.lean) = Derived.galactic_law R a (G * M / r ^ 2)
+  rests on: sources none; derived Derived.deSitter_horizon, Derived.galactic_law; structures none
 Register.Main.hubble
   R : object, Register.Reg
   G : object, ℝ
@@ -1137,7 +1322,7 @@ Register.Main.G_drift
   t : object, ℝ
   hq : Register.Sources.Condition.deceleration  (condition) = Condition.deceleration a adot addot t
   hH : Register.Sources.Condition.hubble_horizon  (condition) = Condition.hubble_horizon Rt a adot
-  rests on: sources P1.constant_L; derived Derived.jacobson_G_in_time; structures none
+  rests on: sources P1.constant_L; derived Derived.jacobson_G_in_time; structures none; supposed at every time: Derived.jacobson_G_in_time is Derived.jacobson_G at every time, so it supposes at every time the premises of Register.Main.jacobson_G (sources P2.homogeneous, P2.directions, Geometry.weak_field; leading order Approx.count_density; derived Derived.deSitter_horizon, Derived.clausius; conditions Condition.on_ring, Condition.horizon_radius, Condition.dust, Condition.newton_G; structures Horizon)
 Register.Main.constants_in_time
   Rt : object, ℝ → Register.Reg
   G : object, ℝ → ℝ
@@ -1147,7 +1332,14 @@ Register.Main.constants_in_time
   hconst : Register.Sources.Units.si_constants  (units) = Units.si_constants Rt
   hdS : Register.Sources.Derived.deSitter_horizon_in_time  (derived in Main.lean) = Derived.deSitter_horizon_in_time Rt G Λ
   hJ : Register.Sources.Derived.jacobson_G_in_time  (derived in Main.lean) = Derived.jacobson_G_in_time Rt G
-  rests on: sources P1.constant_L, P1.constant_cell; derived Derived.deSitter_horizon_in_time, Derived.jacobson_G_in_time; structures none
+  rests on: sources P1.constant_L, P1.constant_cell; derived Derived.deSitter_horizon_in_time, Derived.jacobson_G_in_time; structures none; supposed at every time: Derived.deSitter_horizon_in_time is Derived.deSitter_horizon at every time, so it supposes at every time the premises of Register.Main.deSitter_horizon (sources P2.homogeneous, P2.directions, Thermo.senses_thermal, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn; derived Derived.clausius; conditions Condition.on_ring, Condition.pos, Condition.no_matter, Condition.vacuum_constant; structures Horizon, Horizon.Positions, Qubit.Tick); and Derived.jacobson_G_in_time is Derived.jacobson_G at every time, so it supposes at every time the premises of Register.Main.jacobson_G (sources P2.homogeneous, P2.directions, Geometry.weak_field; leading order Approx.count_density; derived Derived.deSitter_horizon, Derived.clausius; conditions Condition.on_ring, Condition.horizon_radius, Condition.dust, Condition.newton_G; structures Horizon)
+Register.Main.G_constant_iff
+  Rt : object, ℝ → Register.Reg
+  G : object, ℝ → ℝ
+  hL : Register.Sources.P1.constant_L = P1.constant_L Rt
+  hconst : Register.Sources.Units.si_constants  (units) = Units.si_constants Rt
+  hJ : Register.Sources.Derived.jacobson_G_in_time  (derived in Main.lean) = Derived.jacobson_G_in_time Rt G
+  rests on: sources P1.constant_L; derived Derived.jacobson_G_in_time; structures none; supposed at every time: Derived.jacobson_G_in_time is Derived.jacobson_G at every time, so it supposes at every time the premises of Register.Main.jacobson_G (sources P2.homogeneous, P2.directions, Geometry.weak_field; leading order Approx.count_density; derived Derived.deSitter_horizon, Derived.clausius; conditions Condition.on_ring, Condition.horizon_radius, Condition.dust, Condition.newton_G; structures Horizon)
 Register.Main.lambda_rate
   Rt : object, ℝ → Register.Reg
   G : object, ℝ → ℝ
@@ -1160,7 +1352,20 @@ Register.Main.lambda_rate
   Λ' : object, ℝ
   t : object, ℝ
   hrates : Register.Sources.Condition.rates_at  (condition) = Condition.rates_at G Λ G' Λ' t
-  rests on: sources P1.constant_L; derived Derived.deSitter_horizon_in_time, Derived.jacobson_G_in_time; structures none
+  rests on: sources P1.constant_L; derived Derived.deSitter_horizon_in_time, Derived.jacobson_G_in_time; structures none; supposed at every time: Derived.deSitter_horizon_in_time is Derived.deSitter_horizon at every time, so it supposes at every time the premises of Register.Main.deSitter_horizon (sources P2.homogeneous, P2.directions, Thermo.senses_thermal, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn; derived Derived.clausius; conditions Condition.on_ring, Condition.pos, Condition.no_matter, Condition.vacuum_constant; structures Horizon, Horizon.Positions, Qubit.Tick); and Derived.jacobson_G_in_time is Derived.jacobson_G at every time, so it supposes at every time the premises of Register.Main.jacobson_G (sources P2.homogeneous, P2.directions, Geometry.weak_field; leading order Approx.count_density; derived Derived.deSitter_horizon, Derived.clausius; conditions Condition.on_ring, Condition.horizon_radius, Condition.dust, Condition.newton_G; structures Horizon)
+Register.Main.density_rate
+  Rt : object, ℝ → Register.Reg
+  G : object, ℝ → ℝ
+  Λ : object, ℝ → ℝ
+  hL : Register.Sources.P1.constant_L = P1.constant_L Rt
+  hconst : Register.Sources.Units.si_constants  (units) = Units.si_constants Rt
+  hdS : Register.Sources.Derived.deSitter_horizon_in_time  (derived in Main.lean) = Derived.deSitter_horizon_in_time Rt G Λ
+  hJ : Register.Sources.Derived.jacobson_G_in_time  (derived in Main.lean) = Derived.jacobson_G_in_time Rt G
+  G' : object, ℝ
+  Λ' : object, ℝ
+  t : object, ℝ
+  hrates : Register.Sources.Condition.rates_at  (condition) = Condition.rates_at G Λ G' Λ' t
+  rests on: sources P1.constant_L; derived Derived.deSitter_horizon_in_time, Derived.jacobson_G_in_time; structures none; supposed at every time: Derived.deSitter_horizon_in_time is Derived.deSitter_horizon at every time, so it supposes at every time the premises of Register.Main.deSitter_horizon (sources P2.homogeneous, P2.directions, Thermo.senses_thermal, Thermo.free_strings, P1.bits_alike, P1.geometry_qubits, P1.slice_qubits, Geometry.space_form, Thermo.first_law_local, Geometry.bianchi, Geometry.constraint, P1.slice_form_qubits, P2.rings_drawn; derived Derived.clausius; conditions Condition.on_ring, Condition.pos, Condition.no_matter, Condition.vacuum_constant; structures Horizon, Horizon.Positions, Qubit.Tick); and Derived.jacobson_G_in_time is Derived.jacobson_G at every time, so it supposes at every time the premises of Register.Main.jacobson_G (sources P2.homogeneous, P2.directions, Geometry.weak_field; leading order Approx.count_density; derived Derived.deSitter_horizon, Derived.clausius; conditions Condition.on_ring, Condition.horizon_radius, Condition.dust, Condition.newton_G; structures Horizon)
 Register.Main.w_bound
   ρ : object, ℝ → ℝ
   a : object, ℝ → ℝ
@@ -1176,8 +1381,7 @@ Register.Main.w_bound
 Register.Main.gibbs
   L : object, ℕ
   Ω : object, Type u_1
-  [Fintype Ω] : object, Fintype Ω
-  [Nonempty Ω] : Nonempty (class)
+  [Fintype Ω] : Fintype Ω (class)
   E : object, Ω → ℝ
   β : object, ℝ
   P : object, Ω → ℝ
@@ -1195,13 +1399,15 @@ Register.Main.sphere_strings
   ν : object, MeasureTheory.Measure ↑(Metric.sphere 0 1)
   hν : Register.Sources.P1.no_rotation_preferred = P1.no_rotation_preferred ν
   Λ : object, ℝ
+  G : object, ℝ
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
   γ : object, H.Loop → Geodesic.Curve ℝ (Quaternion ℝ)
   hrings : Register.Sources.P2.rings_geodesics = P2.rings_geodesics H R Λ γ
   s : object, ℝ
   r : object, ℝ
   hsph : Register.Sources.Condition.drawn_sphere  (condition) = Condition.drawn_sphere R s r
   ξ₀ : object, { q // q ∈ Metric.sphere 0 1 }
-  rests on: sources P1.no_rotation_preferred, P2.rings_geodesics; derived none; structures Horizon
+  rests on: sources P1.no_rotation_preferred, P2.rings_geodesics; derived Derived.deSitter_horizon; structures Horizon
 Register.Main.observer_count
   L : object, ℕ
   H : object, Horizon L
@@ -1230,12 +1436,28 @@ Register.Main.observer_rings
   hsph : Register.Sources.Condition.drawn_sphere  (condition) = Condition.drawn_sphere R s r
   ξ₀ : object, { q // q ∈ Metric.sphere 0 1 }
   rests on: sources P1.no_rotation_preferred; derived none; structures Horizon
+Register.Main.sphere_entropy
+  L : object, ℕ
+  H : object, Horizon L
+  R : object, Register.Reg
+  D : object, Crossing.Drawing H.Loop (Quaternion ℝ) R.RL
+  p : object, Quaternion ℝ
+  s : object, ℝ
+  T : object, H.Loop → Register.Qubit.Tick L
+  β : object, ℝ
+  En : object, ℂ → ℝ
+  P : object, (H.Loop → Bool) → ℝ
+  q : object, H.Loop → ℝ
+  hfree : Register.Sources.Thermo.free_strings = Thermo.free_strings H P q
+  hq : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal (fun l => T ↑l) β En fun l => q ↑l
+  rests on: sources Thermo.free_strings, Thermo.senses_thermal; derived none; structures Horizon, Qubit.Tick
 Register.Main.sphere_areal_radius
   L : object, ℕ
   H : object, Horizon L
   R : object, Register.Reg
-  hRL : Register.Sources.Condition.same_L  (condition) = Condition.same_L R L
   Λ : object, ℝ
+  G : object, ℝ
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
   γ : object, H.Loop → Geodesic.Curve ℝ (Quaternion ℝ)
   hrings : Register.Sources.P2.rings_geodesics = P2.rings_geodesics H R Λ γ
   s : object, ℝ
@@ -1243,7 +1465,7 @@ Register.Main.sphere_areal_radius
   hsph : Register.Sources.Condition.drawn_sphere  (condition) = Condition.drawn_sphere R s r
   p : object, Quaternion ℝ
   hp : Register.Sources.Condition.on_three_sphere  (condition) = Condition.on_three_sphere R p
-  rests on: sources P2.rings_geodesics; derived none; structures Horizon
+  rests on: sources P2.rings_geodesics; derived Derived.deSitter_horizon; structures Horizon
 Register.Main.first_law_extended
   R : object, Register.Reg
   G : object, ℝ
@@ -1262,7 +1484,7 @@ Register.Main.first_law_extended
   rests on: sources Thermo.horizon_thermal_family; derived Derived.jacobson_G_density; structures none
 Register.Main.block_fraction
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype Cell] : Fintype Cell (class)
   read : object, Cell → ℝ
   halike : Register.Sources.P1.ring_bits_alike = P1.ring_bits_alike read
   b : object, Cell → Bool
@@ -1272,9 +1494,9 @@ Register.Main.surface_code
   K : object, Type u_1
   W : object, Type u_2
   Cell : object, Type u_3
-  [Fintype K] : object, Fintype K
-  [Fintype W] : object, Fintype W
-  [Fintype Cell] : object, Fintype Cell
+  [Fintype K] : Fintype K (class)
+  [Fintype W] : Fintype W (class)
+  [Fintype Cell] : Fintype Cell (class)
   d : object, ℕ
   hd : Register.Sources.Condition.two_le  (condition) = Condition.two_le d
   N : object, ℕ
@@ -1297,11 +1519,74 @@ Register.Main.ring_one_string
   rests on: sources none; derived none; structures Horizon
 Register.Main.lap
   L : object, ℕ
+  σ : object, Bool
+  bits : object, ℕ → ZMod L → Bool
+  hshift : Register.Sources.P1.shift = P1.shift σ bits
+  p : object, ZMod L
+  rests on: sources P1.shift; derived none; structures none
+Register.Main.bits_move
+  L : object, ℕ
+  σ : object, Bool
+  bits : object, ℕ → ZMod L → Bool
+  hshift : Register.Sources.P1.shift = P1.shift σ bits
+  p : object, ZMod L
+  j : object, ℕ
+  k : object, ℕ
+  rests on: sources P1.shift; derived none; structures none
+Register.Main.cell_reads
+  L : object, ℕ
+  [NeZero L] : NeZero L (class)
+  σ : object, Bool
+  bits : object, ℕ → ZMod L → Bool
+  hshift : Register.Sources.P1.shift = P1.shift σ bits
+  x : object, ZMod L
+  n : object, ℕ
+  rests on: sources P1.shift; derived none; structures none
+Register.Main.state_in_step
+  L : object, ℕ
+  σ : object, Bool
+  σ' : object, Bool
+  b : object, ℕ → ZMod L → Bool
+  b' : object, ℕ → ZMod L → Bool
+  hshift : Register.Sources.P1.shift = P1.shift σ b
+  hshift' : Register.Sources.P1.shift = P1.shift σ' b'
+  p : object, ZMod L
+  q : object, ZMod L
+  m : object, ℕ
+  k : object, ℕ
+  rests on: sources P1.shift; derived none; structures none
+Register.Main.no_first_cell
+  L : object, ℕ
+  H : object, Horizon L
+  P : object, H.Positions
+  f : object, H.Cell → H.Loop → ZMod L
+  hsym : Register.Sources.P2.homogeneous = P2.homogeneous H f
+  hdir : Register.Sources.P2.directions = P2.directions H f
+  l : object, H.Loop
+  x : object, H.Cell
+  y : object, H.Cell
+  hx : Register.Sources.Condition.on_ring  (condition) = Condition.on_ring H l x
+  hy : Register.Sources.Condition.on_ring  (condition) = Condition.on_ring H l y
+  rests on: sources P2.homogeneous, P2.directions; derived none; structures Horizon, Horizon.Positions
+Register.Main.no_count_from_cell
+  L : object, ℕ
+  H : object, Horizon L
+  V : object, Type u_1
+  P : object, H.Positions
+  o : object, H.Loop → H.Cell
+  F : object, ZMod L → V
+  hsym : Register.Sources.P2.homogeneous = P2.homogeneous H fun x l => F (P.pos l x - P.pos l (o l))
+  hdir : Register.Sources.P2.directions = P2.directions H fun x l => F (P.pos l x - P.pos l (o l))
+  a : object, ZMod L
+  b : object, ZMod L
+  rests on: sources P2.homogeneous, P2.directions; derived none; structures Horizon, Horizon.Positions
+Register.Main.numbering_start
+  L : object, ℕ
   H : object, Horizon L
   P : object, H.Positions
   l : object, H.Loop
-  x : object, H.Cell
-  rests on: sources none; derived none; structures Horizon, Horizon.Positions
+  c : object, ZMod L
+  rests on: sources none; derived none; structures Horizon, Horizon.Positions; states an instance of Horizon.Positions
 Register.Main.two_senses
   L : object, ℕ
   H : object, Horizon L
@@ -1310,7 +1595,7 @@ Register.Main.two_senses
   x : object, H.Cell
   y : object, H.Cell
   rests on: sources none; derived none; structures Horizon, Horizon.Positions
-Register.Main.sense_of_state
+Register.Main.no_law_fixes_sense
   State : object, Type u_1
   obeys : predicate object, State → Prop
   sense : object, State → Bool
@@ -1325,24 +1610,35 @@ Register.Main.free_tick_hidden
   L : object, ℕ
   α : object, Type u_1
   T : object, Register.Qubit.Tick L
+  hL : Register.Sources.Condition.two_le  (condition) = Condition.two_le L
+  σ : object, Bool
   law : object, Register.Qubit.Vec → α
   hhidden : Register.Sources.P1.phase_hidden = P1.phase_hidden law
   v : object, Register.Qubit.Vec
   rests on: sources P1.phase_hidden; derived none; structures Qubit.Vec, Qubit.Tick
-Register.Main.bit_kept
+Register.Main.free_tick_factor
   L : object, ℕ
   T : object, Register.Qubit.Tick L
-  β : object, ℝ
+  hL : Register.Sources.Condition.two_le  (condition) = Condition.two_le L
+  rests on: sources none; derived none; structures Qubit.Tick
+Register.Main.bit_kept
+  L : object, ℕ
+  ι : object, Type u_1
+  T : object, ι → Register.Qubit.Tick L
   En : object, ℂ → ℝ
+  β : object, ℝ
+  q : object, ι → ℝ
+  hq : Register.Sources.Thermo.senses_thermal = Thermo.senses_thermal T β En q
   flip : object, Bool → ℝ
   hflip : Register.Sources.P2.direction_free = P2.direction_free flip fun s => !s
-  rests on: sources P2.direction_free; derived none; structures Qubit.Tick
+  l : object, ι
+  rests on: sources Thermo.senses_thermal, P2.direction_free; derived none; structures Qubit.Tick
 Register.Main.joint_frequency
   Cell : object, Type u_1
   K : object, Type u_2
-  [Fintype Cell] : object, Fintype Cell
-  [Fintype K] : object, Fintype K
-  [DecidableEq K] : object, DecidableEq K
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
   L : object, ℕ
   read : object, Cell → ℝ
   e : object, Cell → K
@@ -1351,9 +1647,9 @@ Register.Main.joint_frequency
   rests on: sources P1.ring_bits_alike, P1.ring_cells; derived none; structures none
 Register.Main.product_state
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
-  [DecidableEq Cell] : object, DecidableEq Cell
-  [Nonempty Cell] : Nonempty (class)
+  [Fintype Cell] : Fintype Cell (class)
+  [DecidableEq Cell] : DecidableEq Cell (class)
+  [Nonempty Cell] : Nonempty Cell (class)
   read : object, Cell → ℝ
   A : object, Finset Cell
   B : object, Finset Cell
@@ -1361,8 +1657,8 @@ Register.Main.product_state
   rests on: sources P1.ring_bits_alike; derived none; structures none
 Register.Main.strings_in_step
   Cell : object, Type u_1
-  [Fintype Cell] : object, Fintype Cell
-  [Nonempty Cell] : Nonempty (class)
+  [Fintype Cell] : Fintype Cell (class)
+  [Nonempty Cell] : Nonempty Cell (class)
   N : object, ℕ
   read : object, Cell → ℝ
   bits : object, Fin N → Cell → Bool
@@ -1372,10 +1668,10 @@ Register.Main.overlap_bound
   Cell : object, Type u_1
   K : object, Type u_2
   T : object, Type u_3
-  [Fintype Cell] : object, Fintype Cell
-  [Fintype K] : object, Fintype K
-  [DecidableEq K] : object, DecidableEq K
-  [DecidableEq T] : object, DecidableEq T
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
+  [DecidableEq T] : DecidableEq T (class)
   L : object, ℕ
   held : object, K × Bool → ℂ
   ψ : object, K × Bool → ℂ
@@ -1388,14 +1684,79 @@ Register.Main.overlap_bound
   hdiff : Register.Sources.Condition.all_differ  (condition) = Condition.all_differ ψ
   hnorm : Register.Sources.Condition.normalized  (condition) = Condition.normalized held
   rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
+Register.Main.outcomes_missing
+  Cell : object, Type u_1
+  K : object, Type u_2
+  T : object, Type u_3
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
+  [DecidableEq T] : DecidableEq T (class)
+  L : object, ℕ
+  N : object, ℕ
+  held : object, K × Bool → ℂ
+  ψ : object, K × Bool → ℂ
+  χ : object, K → T
+  e : object, Cell → K
+  b : object, Cell → Bool
+  hL : Register.Sources.P1.ring_cells = P1.ring_cells Cell L
+  hout : Register.Sources.P1.outcomes_at_positions = P1.outcomes_at_positions (fun s v => ∑ k with χ k = s, ‖held (k, v)‖ ^ 2) (fun x => χ (e x)) b
+  hχ : Register.Sources.Condition.state_given  (condition) = Condition.state_given ψ χ
+  hdiff : Register.Sources.Condition.all_differ  (condition) = Condition.all_differ ψ
+  hK : Register.Sources.Condition.card_outcomes  (condition) = Condition.card_outcomes K N
+  rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
+Register.Main.random_state_not_held
+  Cell : object, Type u_1
+  K : object, Type u_2
+  T : object, Type u_3
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
+  [DecidableEq T] : DecidableEq T (class)
+  L : object, ℕ
+  N : object, ℕ
+  held : object, K × Bool → ℂ
+  ψ : object, K × Bool → ℂ
+  χ : object, K → T
+  e : object, Cell → K
+  b : object, Cell → Bool
+  hL : Register.Sources.P1.ring_cells = P1.ring_cells Cell L
+  hout : Register.Sources.P1.outcomes_at_positions = P1.outcomes_at_positions (fun s v => ∑ k with χ k = s, ‖held (k, v)‖ ^ 2) (fun x => χ (e x)) b
+  hχ : Register.Sources.Condition.state_given  (condition) = Condition.state_given ψ χ
+  hdiff : Register.Sources.Condition.all_differ  (condition) = Condition.all_differ ψ
+  hrand : Register.Sources.Condition.random_state  (condition) = Condition.random_state fun k v => ‖ψ (k, v)‖ ^ 2
+  hK : Register.Sources.Condition.card_outcomes  (condition) = Condition.card_outcomes K N
+  habove : Register.Sources.Condition.pos  (condition) = Condition.pos (2 ^ N - ↑L)
+  rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
+Register.Main.overlap_lightest
+  Cell : object, Type u_1
+  K : object, Type u_2
+  T : object, Type u_3
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
+  [DecidableEq T] : DecidableEq T (class)
+  L : object, ℕ
+  held : object, K × Bool → ℂ
+  ψ : object, K × Bool → ℂ
+  χ : object, K → T
+  e : object, Cell → K
+  b : object, Cell → Bool
+  hL : Register.Sources.P1.ring_cells = P1.ring_cells Cell L
+  hout : Register.Sources.P1.outcomes_at_positions = P1.outcomes_at_positions (fun s v => ∑ k with χ k = s, ‖held (k, v)‖ ^ 2) (fun x => χ (e x)) b
+  hχ : Register.Sources.Condition.state_given  (condition) = Condition.state_given ψ χ
+  hdiff : Register.Sources.Condition.all_differ  (condition) = Condition.all_differ ψ
+  hnorm : Register.Sources.Condition.normalized  (condition) = Condition.normalized held
+  hψ : Register.Sources.Condition.normalized  (condition) = Condition.normalized ψ
+  rests on: sources P1.ring_cells, P1.outcomes_at_positions; derived none; structures none
 Register.Main.return_bound
   Cell : object, Type u_1
   K : object, Type u_2
   T : object, Type u_3
-  [Fintype Cell] : object, Fintype Cell
-  [Fintype K] : object, Fintype K
-  [DecidableEq K] : object, DecidableEq K
-  [DecidableEq T] : object, DecidableEq T
+  [Fintype Cell] : Fintype Cell (class)
+  [Fintype K] : Fintype K (class)
+  [DecidableEq K] : DecidableEq K (class)
+  [DecidableEq T] : DecidableEq T (class)
   L : object, ℕ
   held : object, K × Bool → ℂ
   ψ : object, K × Bool → ℂ
@@ -1422,6 +1783,15 @@ Register.Main.vacuum_energy_unseen
   hcl : Register.Sources.Derived.clausius  (derived in Main.lean) = Derived.clausius H R η M
   rests on: sources none; derived Derived.clausius; structures Horizon
 Register.Main.G_Lambda_bits
+  R : object, Register.Reg
+  G : object, ℝ
+  Λ : object, ℝ
+  s : object, ℝ
+  hs : Register.Sources.Condition.pos  (condition) = Condition.pos s
+  hJ : Register.Sources.Derived.jacobson_G_density  (derived in Main.lean) = Derived.jacobson_G_density R G (s * R.η)
+  hdS : Register.Sources.Derived.deSitter_horizon  (derived in Main.lean) = Derived.deSitter_horizon R G Λ
+  rests on: sources none; derived Derived.jacobson_G_density, Derived.deSitter_horizon; structures none
+Register.Main.cell_and_L_bits
   R : object, Register.Reg
   G : object, ℝ
   Λ : object, ℝ
@@ -1489,4 +1859,4 @@ derived Derived.jacobson_G_in_time : Derived.jacobson_G at every time
 derived Derived.schwarzschild_deSitter : concluded by Register.Main.schwarzschild_deSitter
 derived Derived.share_acceleration : concluded by Register.Main.carriers_share
 derived Derived.share_amplitude_exact : concluded by Register.Main.share_amplitude
-106 results checked, every theorem of Register.Main before this command: every hypothesis is a definition of Sources.lean, NeZero or Nonempty, every object of an allowed type, every proposition, predicate or set that a hypothesis takes a variable of the result; every result takes something from a source or states an instance of a structure of the postulates; each of the 14 derived statements is concluded by a result or is such a statement at every time; no result names a constant of Numerics.lean, a decimal or a whole number above 100, in its statement or in a definition under it, but for those that state an instance: Register.Main.register_in_band; the largest whole number that the others name is 21, in Register.Main.simple_interpolation
+136 results checked, every theorem of Register.Main before this command: every class binder one of NeZero, Nonempty, Fintype, DecidableEq at variables of the result, every hypothesis a definition of Sources.lean, every object of an allowed type with no Fin of a size not allowed outside a domain and no subtype but a membership in a variable or a listed set, every proposition, predicate or set that a hypothesis takes a variable of the result; every result takes something from a source or states an instance of a structure of the postulates; each of the 14 derived statements is concluded by a result or is such a statement at every time; no result names a constant of Numerics.lean, a decimal or a whole number above 100, in its statement or in a definition under it, but for those that state an instance: Register.Main.register_in_band, Register.Main.numbering_start; the largest whole number that the others name is 21, in Register.Main.simple_interpolation

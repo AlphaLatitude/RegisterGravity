@@ -18,8 +18,9 @@ from `p` in `E`, the chord; on the three-sphere its geodesic radius `χ` has
 crosses it, having points inside it, exactly when `⟪a, p⟫² + ⟪b, p⟫² > (ρ² − s²/2)²`, that is,
 when `p` lies within a fixed distance of the circle.  A ring with a point inside a sphere no
 larger than a great sphere also has a point outside, the antipode of that point, so it crosses the
-sphere's surface; the files count a ring as crossing when it has a point inside (`Drawing.Crosses`), and
-no declaration states this remark.
+sphere's surface; the files count a ring as crossing when it has a point inside
+(`Drawing.Crosses`), and `antipode_outside` states the remark, with a point of the circle on the
+sphere's surface.
 
 **The sphere is round** (`sphere_round`).  The points at distance `s` from `p` form a round sphere
 of radius `r`, with `r² = s² − s⁴/4ρ²`, in the hyperplane through `(1 − s²/2ρ²) p` orthogonal to
@@ -134,6 +135,63 @@ theorem crosses_iff (hab : ⟪a, b⟫ = 0) (ha : ‖a‖ = ρ) (hb : ‖b‖ = �
       rw [hd hon, hval]
       linarith
     exact lt_of_pow_lt_pow_left₀ 2 hs0 hlt
+
+/-- **A ring with a point inside a sphere has its antipode outside** (Sec. II, "Counting in the
+bulk": "A ring with a point inside a sphere smaller than the horizon also has one outside, the
+antipode of that point, so it crosses the sphere's surface").  On the sphere of radius `ρ` about
+the origin, take the great circle through `a` and `b` (`greatCircle`), a point `p` of the sphere,
+and the sphere of the points at distance `s` from `p`, no larger than a great sphere
+(`s² ≤ 2ρ²`).  Let `x` be a point of the circle inside it, `‖x − p‖ < s`.  The first part: the
+antipode `−x` is a point of the circle.  The second part: it lies outside, `s < ‖−x − p‖`, since
+`‖x − p‖² + ‖−x − p‖² = 4ρ²`.  The third part: the circle has a point on the sphere's surface,
+at the distance `s` from `p`; it is found as in `two_crossings`, from the condition of
+`crosses_iff`.  The statement takes the chord `s` of the paper's sphere; the files read a sphere
+smaller than the horizon as one no larger than a great sphere, `s² ≤ 2ρ²`.  It does not state
+that the circle has two points on the surface (`two_crossings`, `Receiving.lean`). -/
+theorem antipode_outside (hab : ⟪a, b⟫ = 0) (ha : ‖a‖ = ρ) (hb : ‖b‖ = ρ) (hp : ‖p‖ = ρ)
+    (hs : s ^ 2 ≤ 2 * ρ ^ 2) {x : E} (hx : x ∈ greatCircle a b) (hin : ‖x - p‖ < s) :
+    -x ∈ greatCircle a b ∧ s < ‖-x - p‖ ∧ ∃ y ∈ greatCircle a b, ‖y - p‖ = s := by
+  have hs0 : 0 < s := lt_of_le_of_lt (norm_nonneg _) hin
+  have hcr := (crosses_iff hab ha hb hp hs0.le hs).1 ⟨x, hx, hin⟩
+  obtain ⟨u, v, huv, rfl⟩ := hx
+  have hneg : -(u • a + v • b) = (-u) • a + (-v) • b := by
+    rw [neg_smul, neg_smul, neg_add]
+  have huv' : (-u) ^ 2 + (-v) ^ 2 = 1 := by rw [neg_sq, neg_sq]; exact huv
+  refine ⟨⟨-u, -v, huv', hneg⟩, ?_, ?_⟩
+  · have hxx : ‖u • a + v • b‖ ^ 2 = ρ ^ 2 := by rw [norm_comb_sq hab ha hb, huv, one_mul]
+    have e1 : -(u • a + v • b) - p = -(u • a + v • b + p) := by abel
+    have hsum : ‖-(u • a + v • b) - p‖ ^ 2 + ‖u • a + v • b - p‖ ^ 2 = 4 * ρ ^ 2 := by
+      rw [e1, norm_neg, norm_add_sq_real, norm_sub_sq_real, hxx, hp]
+      ring
+    have hlt : ‖u • a + v • b - p‖ ^ 2 < s ^ 2 :=
+      pow_lt_pow_left₀ hin (norm_nonneg _) two_ne_zero
+    have : s ^ 2 < ‖-(u • a + v • b) - p‖ ^ 2 := by linarith
+    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) this
+  · obtain ⟨α, hα⟩ : ∃ α, ⟪a, p⟫ = α := ⟨_, rfl⟩
+    obtain ⟨β, hβ⟩ : ∃ β, ⟪b, p⟫ = β := ⟨_, rfl⟩
+    obtain ⟨c, hc⟩ : ∃ c, ρ ^ 2 - s ^ 2 / 2 = c := ⟨_, rfl⟩
+    rw [hα, hβ, hc] at hcr
+    obtain ⟨n, hn⟩ : ∃ n, n = α ^ 2 + β ^ 2 := ⟨_, rfl⟩
+    have hn0 : 0 < n := by rw [hn]; exact lt_of_le_of_lt (sq_nonneg c) hcr
+    obtain ⟨d, hd2⟩ : ∃ d : ℝ, d ^ 2 = n - c ^ 2 :=
+      ⟨Real.sqrt (n - c ^ 2), Real.sq_sqrt (by rw [hn]; linarith)⟩
+    have h1 : ((c * α + d * β) / n) ^ 2 + ((c * β - d * α) / n) ^ 2 = 1 := by
+      have e : (c * α + d * β) ^ 2 + (c * β - d * α) ^ 2 = (c ^ 2 + d ^ 2) * (α ^ 2 + β ^ 2) := by
+        ring
+      rw [div_pow, div_pow, ← add_div, e, ← hn, show c ^ 2 + d ^ 2 = n by linarith]
+      field_simp
+    refine ⟨((c * α + d * β) / n) • a + ((c * β - d * α) / n) • b, ⟨_, _, h1, rfl⟩, ?_⟩
+    have hd := dist_sq_comb hab ha hb hp h1
+    have hval : ⟪a, p⟫ * ((c * α + d * β) / n) + ⟪b, p⟫ * ((c * β - d * α) / n) = c := by
+      rw [hα, hβ]
+      field_simp
+      rw [hn]
+      ring
+    rw [hval] at hd
+    have e2 : ‖((c * α + d * β) / n) • a + ((c * β - d * α) / n) • b - p‖ ^ 2 = s ^ 2 := by
+      rw [hd]
+      linarith
+    exact (pow_left_inj₀ (norm_nonneg _) hs0.le two_ne_zero).1 e2
 
 /-- **The sphere about a point is round, of areal radius `r`** (Sec. II).  On the sphere of radius
 `ρ ≠ 0` about the origin, the points at distance `s` from its point `p` are the points `κp + y`

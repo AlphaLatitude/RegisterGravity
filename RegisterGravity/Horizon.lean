@@ -69,8 +69,9 @@ share of its area
 `E` that misses a cell `P` (`exists_loop_not_mem`, by the paper's construction, from a cell off a
 ring, `misses`), then `ρ = L/2` by
 counting the pairs of `E` (`two_mul_card_through`), then `C` and `R`.  That `L` is even follows
-here from `ρ = L/2` (`even_L`), and in `RouteB.lean` from the opposite lying halfway around
-(`Positions.even_of_halfway`), which is the paper's reason.
+here from `ρ = L/2` (`even_L`), and `Main.register_even` proves it so.  The paper's reason, the
+opposite lying halfway around a ring of `L` cells, is `Positions.even_of_halfway` in `RouteB.lean`,
+which takes the numbering.
 -/
 
 open Finset

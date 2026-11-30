@@ -27,8 +27,9 @@ Schwarzschild–de Sitter solution.
   value without a mass).  The limit is derived here: with the metric function
   `f(r) = 1 − 2m/r − Λr²/3`, `m = GM/c²` (`Reg.fSdS`), a horizon is a radius `r > 0` with
   `f(r) = 0`, and for `M > 0` and `Λ > 0` such a radius exists exactly when `9Λm² ≤ 1`.  With
-  `Λ = 3/R_Λ²` the limit is `GM/c²R_Λ ≤ 1/(3√3)`, Nariai's limit, the number `0.19` that
-  `Numerics.cosmic_mass_beyond_nariai` compares the matter of the universe with.
+  `Λ = 3/R_Λ²` the limit is `GM/c²R_Λ ≤ 1/(3√3)` (`Main.horizon_limit_ratio`, for every sign of
+  `GM`), Nariai's limit, the number `0.19` that `Numerics.cosmic_mass_beyond_nariai` compares the
+  matter of the universe with (`Numerics.cosmic_mass_no_horizon`).
 
 * `Reg.La_lt_L`: "the horizon of an observer held at solar radii is his own, `L_a ≪ L`, since
   `a ≫ c²/R_Λ` there" (Sec. IV.B).  The period of an accelerated observer's horizon, in ticks, is

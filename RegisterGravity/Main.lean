@@ -16,7 +16,9 @@ its only hypotheses: a sentence of Postulate 1 or 2 or a definition of Sec. II (
 statement of thermodynamics (`Thermo.`), the gates of quantum mechanics (`QM.`) or a theorem of
 the manifold's geometry, mathematics cited (`Geometry.`), a condition that defines
 the quantity the result treats (`Condition.`), a result derived here from those (`Derived.`,
-each with its own theorem below, or that theorem at every time), a step at leading order in `1/L`
+each with its own theorem below, or that theorem's conclusion at every time, whose premises a
+result that takes it supposes at every time, as its line `rests on:` names them), a step at
+leading order in `1/L`
 whose exact form a theorem below
 derives (`Approx.`), the units the results are stated in (`Units.`), or a premise that no source
 states and the files do not derive, listed as open (`Open.`), a namespace that holds none.  The
@@ -24,7 +26,7 @@ rule of Sec. IV.C by which a string carries a body's information, which the file
 took as a premise (`P1.carriers_by_amplitude`), with the distribution of a string's threshold as
 a premise of thermodynamics (`Thermo.max_entropy_threshold`), is derived in `carriers_exact`.  Its premises are the
 change of a string's phase with the body's, the body's change and the turn of the rest of the
-string's energy in one sense or the other (`P1.phase_with_body`), the share's equal
+string's energy one way or the other (`P1.phase_with_body`), the share's equal
 parts, one per tick for each of the string's `L` bits (`P1.share_in_parts`), the rule that a
 string carries when the tick keeps its phase against the body's (`P1.carriers_hold_phase`), and
 the spread of the strings' energies (`Thermo.energies_thermal`).  `galactic_law` and `scale_mean` take the rule to leading order in
@@ -56,14 +58,18 @@ The proofs apply
 the theorems of the other files, with short arguments joining them.
 
 The command `#premises` at the end checks every theorem of this file at build time: each hypothesis
-must be a definition of `Sources.lean` (or the class `NeZero` or `Nonempty`), and each object's type
-must be one
-of the types listed in `Premises.lean`.  Its output is the file `premises_output.txt`, which the
+that is a proposition must be a definition of `Sources.lean`; each class must be one of the classes
+that `Premises.lean` lists (`NeZero`, `Nonempty`, `Fintype`, `DecidableEq`), at a variable of the
+result; and each object's type must be one of the types listed in `Premises.lean`, with its rules
+on finite types `Fin e` and on subtypes.  The premise ledger prints the full type of every
+hypothesis, object and class; whether the type of an object carries a condition of its own beyond
+those rules, as an element of `Fin n` supposes `n > 0`, the build does not decide.  Its output is
+the file `premises_output.txt`, which the
 continuous integration compares with the output of the build.  The command also checks that every
 result takes something from a source: a premise of Postulate 1 or 2, of thermodynamics, of quantum
 mechanics or of the cited geometry, a derived statement, or an object of a structure that carries
 clauses of the postulates.  A result that takes nothing and states no instance of such a
-structure fails the build, and `register_in_band` is the one result that states an instance.  The
+structure fails the build; `register_in_band` and `numbering_start` state an instance.  The
 command checks that every derived statement is the conclusion of a result that takes something
 from a source, or is such a statement at every time, and that every theorem of this file's
 namespace that stands before the command is among the results it is given.  It checks that no
@@ -95,16 +101,50 @@ theorem count (H : Horizon L) :
     Fintype.card H.Cell = 2 * Fintype.card H.Loop :=
   H.counts H.four_le
 
+/-- **The symmetry of space** (Sec. II, "The symmetry of space": "Every law is therefore the same
+at every place and in every direction: the symmetry of space").  A slot is a geodesic of the
+space at an instant, a place and a direction.  The admissible drawings run every ring along one
+slot that closes with a largest ring's length (`Symmetry.admissible`, with `Closes`).  The law
+`f` has one value `v`, and at every slot `σ` the values that it takes at the crossings of a ring
+with a cell which the admissible drawings put at `σ` are `v` and no other: the same at every
+place and in every direction.  The equality of the law at two crossings does not use where the
+drawings put them: the two clauses of Postulate 2 on laws make every law the same at every
+crossing (`hsym`, `hdir`, `Symmetry.laws_same`).  The slots enter through Postulate 1's first
+sentence applied to them, by which every slot holds a crossing (`hclose`), so that the set of
+values at a slot is not empty.  `Symmetry.lawAt_same` states the symmetry with plain hypotheses
+for the space the rings describe.  The statement does not state that the geometry is the same
+at every slot (`Solution.geometry_same_slots`, used in `chain`), nor that space is a space
+form.  Sources: Postulate 2's two clauses on laws, for the law `f` (`hsym`, `hdir`); Postulate
+1's first sentence applied to the space at an instant, at its slots (`hclose`), as `chain`
+takes it. -/
+theorem symmetry_of_space {H : Horizon L} {Slot V : Type*} (f : H.Cell → H.Loop → V)
+    (hsym : P2.homogeneous H f) (hdir : P2.directions H f) (Closes : Slot → Prop)
+    (hclose : P1.slice_qubits H Closes) :
+    ∃ v, ∀ σ : Slot,
+      {w | ∃ D ∈ _root_.Symmetry.admissible H (fun t => t ∈ Set.univ ∧ Closes t),
+        ∃ l, ∃ x ∈ H.cells l, D x l = σ ∧ f x l = w} = {v} := by
+  obtain ⟨l₀, -, -⟩ := H.two_loops
+  obtain ⟨x₀, h₀, -⟩ := H.loops_meet l₀ l₀
+  refine ⟨f x₀ l₀, fun σ => Set.eq_singleton_iff_unique_mem.2 ⟨?_, ?_⟩⟩
+  · obtain ⟨D, hD, l, x, hx, hσ⟩ := hclose σ (Set.mem_univ σ)
+    exact ⟨D, hD, l, x, hx, hσ, _root_.Symmetry.laws_same f hsym hdir l x hx l₀ x₀ h₀⟩
+  · rintro w ⟨D, -, l, x, hx, -, rfl⟩
+    exact _root_.Symmetry.laws_same f hsym hdir l x hx l₀ x₀ h₀
+
 /-- **The horizon's entropy is one bit per ring** (Sec. II, Eq. (S)).  The second part writes the
 count of the rings (`count`) with `S_hor`; it takes the structure and the condition `R.L = L`, and
-no premise of thermodynamics.  Sources: the thermal state of free strings, the product of their
-own, and the senses' probabilities from each string's (thermodynamics; `hfree`, `hq`), the two
-senses with one energy (Postulate 2 on the tick, in `Tick`), one qubit per string (Postulate 1, in
-`Tick`); Postulate 2's fourth clause, which gives `4 ≤ L` (`Horizon.four_le`); and the condition
-`R.L = L`. -/
-theorem horizon_entropy (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L) [NeZero L] (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+no premise of thermodynamics.  A horizon's entropy is that of the strings that describe it
+(`Bridge.horizonEntropy`), its state a distribution on the strings' senses.  Sources: the thermal
+state of free strings, the product of their own, each over the string's two senses
+(thermodynamics; `hfree`, `hq`); the two senses of a string with one energy: the energy of a sense
+is the energy of the factor of its tick, and the two ticks are one map by Postulate 2's clause on
+directions (the field `hdir` of `Tick`), so the two energies are one (`Qubit.Tick.energy_eq`);
+Postulate 2's fourth clause, which gives
+`4 ≤ L` (`Horizon.four_le`); and the condition `R.L = L`. -/
+theorem horizon_entropy (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
+    (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
     (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Thermo.free_strings H P q)
-    (hq : Thermo.sense_from_state H T β En q) :
+    (hq : Thermo.senses_thermal T β En q) :
     Bridge.horizonEntropy H P = Fintype.card H.Loop * Real.log 2 ∧
     (Fintype.card H.Loop : ℝ) * Real.log 2 = R.Shor * (1 - 2 / R.L + 4 / R.L ^ 2) :=
   Bridge.horizon_entropy H R H.four_le hRL T β En P q hfree hq
@@ -121,7 +161,8 @@ case.  Sources: the Raychaudhuri equation (Lorentzian geometry); the register's
 entropy on a local horizon (Postulate 1's first sentence applied to the local horizon's entropy),
 for a density that is the same on every local horizon, which the conclusion takes as its
 hypothesis and `jacobson_G` and `einstein` meet with Postulate 2's clauses; the energy that
-crosses a local horizon is heat at its temperature (thermodynamics). -/
+crosses a local horizon is heat at its temperature (thermodynamics).  It takes the register, the
+structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem jacobson_step {H : Horizon L} (R : Reg) (η : H.Cell → H.Loop → ℝ)
     (M : Einstein.Spacetime) (dA dS : M.Pt → (Fin 4 → ℝ) → ℝ) (hray : Geometry.raychaudhuri M dA)
     (hent : P1.local_entropy H η M dS dA) (hcl : Thermo.local_clausius R M dS) :
@@ -149,7 +190,8 @@ step gives `G = c³k_B/(4ℏη(x₀, l₀))`, whatever the density's value.  `ja
 `lambda_with_mass` takes it for any density.  Sources: Postulate 2's two clauses on laws, for the
 entropy density; Jacobson's step at every point (`Derived`, `jacobson_step`); the static weak field
 (Lorentzian geometry); and the conditions: a cell on a ring, where the density is read, the density
-positive, matter at rest at the point, Newton's law defining `G`. -/
+positive, matter at rest at the point, Newton's law defining `G`.  It takes the register, the
+structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem jacobson_G_density {H : Horizon L} (R : Reg) (G : ℝ)
     (η : H.Cell → H.Loop → ℝ) (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀) (hη : Condition.pos (η x₀ l₀))
@@ -168,7 +210,8 @@ Sources: Postulate 2's two clauses on laws, for the entropy density; Jacobson's 
 geometry); the constant of the solution without a mass (`Derived`); the count's density at leading
 order (`Approx`);
 and the conditions: the crossing `(x₀, l₀)` is one (`h₀`), the horizon's radius, matter at rest at
-the point, Newton's law defining `G`. -/
+the point, Newton's law defining `G`.  It takes the register, the structure `Horizon`, which carries
+Postulate 2's clauses on incidence. -/
 theorem jacobson_G {H : Horizon L} (R : Reg) (G : ℝ) (η : H.Cell → H.Loop → ℝ)
     (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀) (Λ rh : ℝ)
@@ -188,9 +231,12 @@ theorem jacobson_G {H : Horizon L} (R : Reg) (G : ℝ) (η : H.Cell → H.Loop �
 `G = c³k_B/(4ℏη(1 − 2/L + 4/L²))`, with the count's `L²/4 − L/2 + 1` rings on the horizon of the
 solution without a mass (`Bridge.counts_exact`, `Reg.horizon_radius_eq`).  Sources: those of
 `jacobson_G`, with the count's exact density derived in place of the leading-order step, from
-Postulate 1's first sentence for the horizon's entropy (`hhor`), the thermal state of free strings
-with the senses' probabilities from it (thermodynamics; `hfree`, `hq`) and the tick of a free
-string (Postulates 1 and 2, in `Tick`), which give the horizon one bit for each largest ring
+Postulate 1's first sentence for the horizon's entropy (`hhor`), the thermal state of free strings,
+each over the string's two senses (thermodynamics; `hfree`, `hq`), and the two senses of a string
+with one energy: the energy of a sense is the energy of the factor of its tick, and the two ticks
+are one map by Postulate 2's clause on directions (the field `hdir` of `Tick`), so the two energies
+are one (`Qubit.Tick.energy_eq`), as
+`horizon_entropy` says, which give the horizon one bit for each largest ring
 (`Bridge.horizon_entropy`); Postulate 2's fourth clause, which gives the count's `4 ≤ L`
 (`Horizon.four_le`); and the condition `R.L = L`. -/
 theorem jacobson_G_exact {H : Horizon L} (R : Reg) (G : ℝ)
@@ -198,9 +244,9 @@ theorem jacobson_G_exact {H : Horizon L} (R : Reg) (G : ℝ)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀)
     (hRL : Condition.same_L R L) (Λ rh : ℝ)
     (hdS : Derived.deSitter_horizon R G Λ) (hrh : Condition.horizon_radius R G Λ rh)
-    [NeZero L] (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+    (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
     (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Thermo.free_strings H P q)
-    (hq : Thermo.sense_from_state H T β En q) (hhor : P1.horizon_entropy H R η l₀ x₀ rh P)
+    (hq : Thermo.senses_thermal T β En q) (hhor : P1.horizon_entropy H R η l₀ x₀ rh P)
     (M : Einstein.Spacetime) (hcl : Derived.clausius H R η M) (p : M.Pt) (A ρ : ℝ)
     (hweak : Geometry.weak_field M p A) (hdust : Condition.dust R M p ρ)
     (hN : Condition.newton_G R G A ρ) :
@@ -226,7 +272,7 @@ theorem jacobson_G_exact {H : Horizon L} (R : Reg) (G : ℝ)
 
 /-- **`G` at leading order** (Sec. III.C): the `G` of the count's exact density
 (`Derived.jacobson_G_exact`) times `1 − 2/L + 4/L²` is the leading-order `G` of `Derived.jacobson_G`,
-and it exceeds that `G` by at most `8/3L` of it, about one part in `10⁶¹`: so much the step
+and it exceeds that `G` by less than `8/3L` of it, about one part in `10⁶¹`: so much the step
 `Approx.count_density` changes `G`.  Sources: `G` from the exact density (`Derived`); Postulate 2's
 fourth clause, which gives the count's `4 ≤ L` (`Horizon.four_le`); and the condition `R.L = L`. -/
 theorem G_leading_order (H : Horizon L) (R : Reg) (G : ℝ) (hRL : Condition.same_L R L)
@@ -234,7 +280,7 @@ theorem G_leading_order (H : Horizon L) (R : Reg) (G : ℝ) (hRL : Condition.sam
     G * (1 - 2 / R.L + 4 / R.L ^ 2) = R.c ^ 3 * R.kB / (4 * R.ℏ * R.η) ∧
     0 ≤ G - R.c ^ 3 * R.kB / (4 * R.ℏ * R.η) ∧
     G - R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)
-      ≤ 8 / (3 * R.L) * (R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)) := by
+      < 8 / (3 * R.L) * (R.c ^ 3 * R.kB / (4 * R.ℏ * R.η)) := by
   have h4 : (4 : ℝ) ≤ R.L := by
     have hL' : 4 ≤ L := H.four_le
     have hRL' : R.L = L := hRL
@@ -244,27 +290,33 @@ theorem G_leading_order (H : Horizon L) (R : Reg) (G : ℝ) (hRL : Condition.sam
 /-- **The chain** (Secs. II–IV.D): `Λ = 3/R_Λ²`, `G = c³ℓ_c²/(πℏ ln 2)`, `GΛ = 12πc³/(ℏL² ln 2)`,
 `k_BT = E_c/L`, and the horizon's heat is the vacuum's energy `E_Λ` to relative order `2/L`.
 Sources: Postulate 2's clauses on laws (for the laws and for the entropy density); the thermal
-state, free strings and the senses' probabilities (thermodynamics); the bits as outcomes
-(Postulate 1); Postulate 1's first sentence applied to the geometry and to the space at an instant;
+state over each string's two senses and free strings (thermodynamics); the two senses of a string
+with one energy: the energy of a sense is the energy of the factor of its tick, and the two ticks
+are one map by Postulate 2's clause on directions (the field `hdir` of `Tick`), so the two energies
+are one (`Qubit.Tick.energy_eq`); the bits as outcomes (Postulate 1); Postulate 1's
+first sentence applied to the geometry and to the space at an instant;
 Sec. II's cell and Postulate 2's last sentence, with its first clause, for the rings through the
-observer's cell drawn in space;
+observer's cell drawn in space, in the order of each ring's cells that the structure `Positions`
+carries (`P`);
 Jacobson's step at every point (`Derived`,
 `jacobson_step`); the first law for every observer and the horizon of the solution without a mass
 thermal at the temperature of its period, for its surface gravity (thermodynamics); the Killing–Hopf
 theorem, Einstein's
 constraint, the contracted Bianchi identity and the static weak field (Riemannian and Lorentzian
 geometry); the count's density at leading order in `1/L` (`Approx`); Postulate 2's fourth clause
-in the paper's words, which gives `4 ≤ L` (`Horizon.four_le`); and the conditions: `R.L = L`, the
-crossing `(x₀, l₀)` is one (`h₀`), the radius of the horizon of the solution without a mass, no
-matter without a mass, `Λ` the vacuum's constant, matter at rest in the weak field, Newton's law
-defining `G`. -/
+in the paper's words, which gives `4 ≤ L` (`Horizon.four_le`); and the conditions: the crossing
+`(x₀, l₀)` is one (`h₀`), the radius of the horizon of the solution without a mass, no matter
+without a mass, `Λ` the vacuum's constant, matter at rest in the weak field, Newton's law defining
+`G`.  `R.L = L` is no condition of the result: the proof derives it, since the drawn ring through
+`x₀` closes with `Lℓ_c` (`hdrawn`), every great circle of the space at an instant closes with
+`R.L ℓ_c` (`hslice`), and a closed curve has one least period. -/
 theorem chain {H : Horizon L} {Slot V Gm Sp : Type*} (R : Reg) {Λ : ℝ} (P : H.Positions)
     (f : H.Cell → H.Loop → V) (hsym : P2.homogeneous H f) (hdir : P2.directions H f)
-    [NeZero L] (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (ρ : H.Loop → Qubit.Op)
-    (hthermal : Thermo.thermal_state H T β En ρ) (Pst : (H.Loop → Bool) → ℝ)
-    (q : H.Loop → ℝ) (hfree : Thermo.free_strings H Pst q)
+    (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (q : H.Loop → ℝ)
+    (hthermal : Thermo.senses_thermal T β En q) (Pst : (H.Loop → Bool) → ℝ)
+    (hfree : Thermo.free_strings H Pst q)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (halike : P1.bits_alike H read)
-    (geom : Slot → Gm) (hgeom : P1.geometry_qubits H f ρ read Pst geom)
+    (geom : Slot → Gm) (hgeom : P1.geometry_qubits H f q read Pst geom)
     (Closes : Slot → Prop) (hclose : P1.slice_qubits H Closes)
     (sp : Sp) (embedSp : (K : ℝ) → Space.SpaceForm K → Sp)
     (hKH : Geometry.space_form geom Closes sp embedSp)
@@ -279,32 +331,59 @@ theorem chain {H : Horizon L} {Slot V Gm Sp : Type*} (R : Reg) {Λ : ℝ} (P : H
     (G : ℝ) (Mw : Einstein.Spacetime) (hclw : Derived.clausius H R η Mw) (pw : Mw.Pt) (A ρw : ℝ)
     (hweak : Geometry.weak_field Mw pw A) (hdust : Condition.dust R Mw pw ρw)
     (hN : Condition.newton_G R G A ρw) (hrh : Condition.horizon_radius R G Λ rh)
-    (Temp : ℝ) (I1 : Thermo.horizon_thermal R (-R.gSdS G 0 Λ rh) Temp)
-    (hRL : Condition.same_L R L) (hq : Thermo.sense_from_state H T β En q) :
+    (Temp : ℝ) (I1 : Thermo.horizon_thermal R (-R.gSdS G 0 Λ rh) Temp) :
     Λ = 3 / R.RL ^ 2 ∧ G = R.c ^ 3 * R.ℓc ^ 2 / (R.pi * R.ℏ * R.ln2) ∧
     G * Λ = 12 * R.pi * R.c ^ 3 / (R.ℏ * R.L ^ 2 * R.ln2) ∧
     R.kB * Temp = R.Ec / R.L ∧
-    R.kB * Temp * Bridge.horizonEntropy H Pst = R.EΛ * (1 - 2 / R.L + 4 / R.L ^ 2) :=
-  Solution.chain_from_sources R P f hsym hdir T β En ρ hthermal Pst q hfree read halike geom
+    R.kB * Temp * Bridge.horizonEntropy H Pst = R.EΛ * (1 - 2 / R.L + 4 / R.L ^ 2) := by
+  -- `R.L = L`: the drawn ring through `x₀` closes with `Lℓ_c` and every great circle of the slice
+  -- with `R.L ℓ_c`, and a closed curve has one least period
+  have hRL : R.L = L := by
+    have hstate := Solution.state_same T β En q hthermal read halike Pst hfree
+    have hs : ∀ l x, x ∈ H.cells l → ∀ l' y, y ∈ H.cells l' →
+        Solution.crossingState q read Pst x l = Solution.crossingState q read Pst y l' :=
+      fun l x hx l' y hy => (hstate l x hx).trans (hstate l' y hy).symm
+    have hsame := Solution.geometry_same_slots f hsym hdir _ hs geom hgeom
+    have hcl' : ∀ σ, Closes σ := fun σ =>
+      ((_root_.Symmetry.mem_described_admissible _ σ).1 (hclose σ (Set.mem_univ σ))).2
+    obtain ⟨K, c, hc⟩ := hKH hsame hcl'
+    obtain ⟨Γ, hK, hΓ, rfl⟩ := Space.slice_sphere c (hslice K c hc)
+    have hS := hslice K _ hc
+    obtain ⟨γ, pl, h1, -, -⟩ := hdrawn K Γ hK hΓ hc
+    obtain ⟨hγ, hcL⟩ := h1 l₀ h₀
+    have hcR := ((_root_.Symmetry.mem_described_admissible _ _).1 (hS (γ l₀ h₀) hγ)).2
+    obtain ⟨P1, hP1, hr1, hmin1, hv1⟩ := hcL
+    obtain ⟨P2, hP2, hr2, hmin2, hv2⟩ := hcR
+    have hPP : P1 = P2 := le_antisymm (hmin1 P2 hP2 hr2) (hmin2 P1 hP1 hr1)
+    have e : (L : ℝ) * R.ℓc = R.L * R.ℓc := by rw [← hv1 0, ← hv2 0, hPP]
+    exact (mul_right_cancel₀ R.ℓc_pos.ne' e).symm
+  exact Solution.chain_from_sources R P f hsym hdir T β En q hthermal Pst hfree read halike geom
     hgeom Closes hclose sp embedSp hKH η hsymη hdirη h₀ rh hcount M hcl hfirst hbianchi hnm hΛ hcon
-    hslice hdrawn G Mw hclw pw A ρw hweak hdust.1 hdust.2 hN hrh Temp I1 H.four_le hRL hq
+    hslice hdrawn G Mw hclw pw A ρw hweak hdust.1 hdust.2 hN hrh Temp I1 H.four_le hRL
 
 /-- **The horizon of the solution without a mass is at `R_Λ`** (Sec. IV.D): from `Λ = 3/R_Λ²`
 (`Solution.cosmological_constant_from_sources`), the de Sitter solution's `f` vanishes at `R_Λ`.
-Sources: those of `chain` for `Λ`, among them the free strings (Postulate 1 with thermodynamics),
-which make the state at every crossing the same, no string correlated with another
-(`Solution.state_same`); the value of the entropy density does not enter, since there is no
+Sources: those of `chain` for `Λ`, among them the thermal state over each string's two senses
+(thermodynamics), the two senses of a string with one energy: the energy of a sense is the energy of
+the factor of its tick, and the two ticks are one map by Postulate 2's clause on directions (the
+field `hdir` of `Tick`), so the two energies are one (`Qubit.Tick.energy_eq`), the order of each
+ring's cells that the
+structure `Positions` carries (`P`, for the rings drawn), and the free strings (Postulate 1 with
+thermodynamics), which make the state at every crossing the same,
+no string correlated with
+another (`Solution.state_same`); the value of the entropy density does not enter, since there is no
 matter, only that it is positive (a condition), as Jacobson's step needs.  The rings through the
 observer's cell, drawn (`hdrawn`), close with `Lℓ_c` and every great circle with `R.L ℓ_c`
-(`hslice`), so the two together give `L = R.L`, the condition `chain` takes as `hRL`. -/
+(`hslice`), so the two together give `L = R.L`, which `chain` derives in the same way.  It takes the
+register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem deSitter_horizon {H : Horizon L} {Slot V Gm Sp : Type*} (R : Reg)
     {Λ : ℝ} (P : H.Positions) (f : H.Cell → H.Loop → V) (hsym : P2.homogeneous H f)
     (hdir : P2.directions H f)
-    [NeZero L] (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (ρ : H.Loop → Qubit.Op)
-    (hthermal : Thermo.thermal_state H T β En ρ) (Pst : (H.Loop → Bool) → ℝ)
-    (q : H.Loop → ℝ) (hfree : Thermo.free_strings H Pst q)
+    (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (q : H.Loop → ℝ)
+    (hthermal : Thermo.senses_thermal T β En q) (Pst : (H.Loop → Bool) → ℝ)
+    (hfree : Thermo.free_strings H Pst q)
     (read : ∀ l : H.Loop, {X // X ∈ H.cells l} → ℝ) (halike : P1.bits_alike H read)
-    (geom : Slot → Gm) (hgeom : P1.geometry_qubits H f ρ read Pst geom)
+    (geom : Slot → Gm) (hgeom : P1.geometry_qubits H f q read Pst geom)
     (Closes : Slot → Prop) (hclose : P1.slice_qubits H Closes)
     (sp : Sp) (embedSp : (K : ℝ) → Space.SpaceForm K → Sp)
     (hKH : Geometry.space_form geom Closes sp embedSp)
@@ -316,8 +395,8 @@ theorem deSitter_horizon {H : Horizon L} {Slot V Gm Sp : Type*} (R : Reg)
     (hslice : P1.slice_form_qubits H R sp embedSp)
     (hdrawn : P2.rings_drawn H P R sp embedSp x₀) (G : ℝ) :
     Derived.deSitter_horizon R G Λ :=
-  (R.deSitter G Λ).2 (Solution.cosmological_constant_from_sources R P f hsym hdir T β En ρ
-    hthermal Pst q hfree read halike geom hgeom Closes hclose sp embedSp hKH η hsymη hdirη h₀
+  (R.deSitter G Λ).2 (Solution.cosmological_constant_from_sources R P f hsym hdir T β En q
+    hthermal Pst hfree read halike geom hgeom Closes hclose sp embedSp hKH η hsymη hdirη h₀
     (show (0 : ℝ) < η x₀ l₀ from hη).ne' M hcl hfirst hbianchi hnm hΛ hcon hslice hdrawn)
 
 /-- **The cell from Newton's constant** (Sec. III.C): `ℓ_c = √(π ln 2 · ℏG/c³) = √(π ln 2) ℓ_P`.
@@ -339,10 +418,14 @@ theorem entropy_quarter (R : Reg) (G : ℝ) (hJ : Derived.jacobson_G R G) :
 /-- **Newton's law and Padmanabhan's equipartition** (Secs. III.C and IV.B): about a mass at rest
 its pull, the field it adds to the solution at the solution's constant `Λ` (`Reg.pull`), is
 `GM/r²` at every `Λ`; and `Mc² = 2N_s(r) k_BT_a ln 2`, two Landauer energies per string of the
-sphere, at the Unruh temperature of the pull.  The first part follows from the condition by the
-definitions `gSdS` and `pull` and takes no premise.  Sources: `G` (`Derived`), the
-Schwarzschild–de Sitter field (the derived solution, the definitions `gSdS` and `pull`), the
-horizon thermal at the acceleration `a` (thermodynamics); and the condition: `a` is the pull. -/
+sphere, at the Unruh temperature of the pull.  The first part follows from the conditions `r > 0`
+and `a` is the pull by the definitions `gSdS` and `pull` and takes no premise.  Sources: `G`
+(`Derived`); the definitions `gSdS` and `pull` on the metric function `fSdS`; the horizon thermal
+at the acceleration `a` (thermodynamics); and the conditions: `r > 0`, `a > 0`, `a` is the pull.
+`newton_on_solution` states the law for the field of the mass read off the metric of the solution
+about the body (`Derived.schwarzschild_deSitter`), which meets the last condition.  The
+temperature that an observer held at the field of the solution sees, within `E_c/L` above the
+Unruh temperature of that field, is `temperature_near_body`. -/
 theorem newton (R : Reg) (G M Λ r a T : ℝ) (hr : Condition.pos r) (ha0 : Condition.pos a)
     (hJ : Derived.jacobson_G R G) (ha : Condition.pull_of R G M Λ r a)
     (I1 : Thermo.horizon_thermal R a T) :
@@ -490,23 +573,33 @@ theorem black_hole_quarter (R : Reg) (G M : ℝ) (hJ : Derived.jacobson_G R G) :
   R.black_hole_quarter G M hJ
 
 /-- **The strings' mean energy is one thermal energy of the horizon, and the mean decrease of the
-global phase per tick is `1/L`** (Sec. IV.E).  A string's energy is the same for all its states and
-differs from string to string with the mass the string holds.  The strings' energies are spread at
-the horizon's temperature and do not change (`hGibbs`), so their mean is the mean of the Gibbs
-distribution at that temperature, the thermal energy `k_BT_dS` (`Law.gibbsMean_eq`,
+global phase per tick is `1/L`** (Sec. IV.E).  "A free tick multiplies every state of a string by
+one factor, the same in either sense (Sec. II)" (Sec. IV.E), so a string's energy is the same for
+all its states and in either sense; it differs from string to string with the mass the string
+holds.  The strings' energies are
+spread at the horizon's temperature and do not change (`hGibbs`), so their mean is the mean of the
+Gibbs distribution at that temperature, the thermal energy `k_BT_dS` (`Law.gibbsMean_eq`,
 `Carriers.string_energy`), with `I1` for the horizon of the solution without a mass, whose surface
 gravity `−g(r_h)` the constant makes `a_Λ` and whose period is then the lap (`Reg.thermal_lap`): `ℏ`
-over the lap time, so on average a string's global phase decreases by one radian in a lap.  By Sec.
-II's definition of energy the free tick of a string of energy `E` is the factor `e^{−iEt_c/ℏ}` on
-every state (`hEs`), so the strings' ticks are factors `e^{−iφ}`, each a decrease of the global
-phase by `φ`, and the `φ` have the mean `1/L`; a string's factor is one for all its states, so its
-energy adds no state.  The heat of a string, the horizon's temperature times its one bit, is `ln 2`
-of the mean energy and equals the vacuum's energy per string of the horizon (`Reg.string_split`,
-`Reg.vacuum_per_string`); the rest, `1 − ln 2`, is matter.  Sources: the strings' energies spread at
-the horizon's temperature, and the horizon of the solution without a mass thermal at the temperature
-of its period (thermodynamics); the strings' energies by Sec. II's definition of energy (Postulate 1
-with Sec. II's definitions); the constant `Λ = 3/R_Λ²` (`Derived`); and the conditions: `r_h` the
-radius of that horizon. -/
+over the lap time, so on average a string's global phase decreases by one radian in a lap.  By
+Sec. II's definition of energy the factor of the tick of a string of energy `E` is `e^{−iEt_c/ℏ}`
+(`hEs`, for the first sense).  The tick of either sense is that factor times the identity: the
+field `hfree` of `Tick` makes the tick of each sense its factor on every state, for `2 ≤ L`, which
+Postulate 2's fourth clause gives (`Qubit.Tick.eq_smul_one`, `Horizon.four_le`), and the field
+`hdir` makes the factor of the other sense the same (`Qubit.Tick.factor_eq`).  So the strings'
+ticks are factors `e^{−iφ}` with `φ = Et_c/ℏ` for each string, the third part: each tick decreases
+the global phase by `φ`, and the `φ` have the mean
+`1/L`.  A factor fixes `φ` only up to whole turns; the statement names the `φ` that Sec. II's
+definition of energy gives each string's energy.  The energy adds no state.  The heat of a
+string, the horizon's temperature times its one bit, is `ln 2` of the mean energy and equals the
+vacuum's energy per string of the horizon (`Reg.string_split`, `Reg.vacuum_per_string`); the
+rest, `1 − ln 2`, is matter.  Sources: the strings' energies spread at the horizon's temperature,
+and the horizon of the solution without a mass thermal at the temperature of its period
+(thermodynamics); the strings' energies by Sec. II's definition of energy (Postulate 1 with Sec.
+II's definitions); the constant `Λ = 3/R_Λ²` (`Derived`); the tick of each string (the structure
+`Tick`: `hfree` for the factor on every state, `hdir` for the same factor in either sense, in the
+third part); Postulate 2's fourth clause, which gives `2 ≤ L` (the structure `Horizon`,
+`Horizon.four_le`); and the conditions: `r_h` the radius of that horizon. -/
 theorem string_energy (H : Horizon L) (R : Reg) (G Λ rh T : ℝ)
     (hdS : Derived.deSitter_horizon R G Λ)
     (hrh : Condition.horizon_radius R G Λ rh) (I1 : Thermo.horizon_thermal R (-R.gSdS G 0 Λ rh) T)
@@ -515,15 +608,21 @@ theorem string_energy (H : Horizon L) (R : Reg) (G Λ rh T : ℝ)
     (hEs : P1.string_energies H R τ Es) :
     (∑ l, Es l) / Fintype.card H.Loop = R.kB * T ∧
     (∑ l, Es l) / Fintype.card H.Loop = R.ℏ / (R.L * R.tc) ∧
-    (∃ φ : H.Loop → ℝ,
-      (∀ l, (τ l).U = Complex.exp (-((φ l : ℝ) : ℂ) * Complex.I) • (1 : Qubit.Op)) ∧
+    (∃ φ : H.Loop → ℝ, (∀ l, φ l = Es l * R.tc / R.ℏ) ∧
+      (∀ l σ, (τ l).U σ = Complex.exp (-((φ l : ℝ) : ℂ) * Complex.I) • (1 : Qubit.Op)) ∧
       (∑ l, φ l) / Fintype.card H.Loop = 1 / R.L) ∧
     R.ln2 * (R.kB * T) = R.EΛ / R.Rhor ∧ 0 < (1 - R.ln2) * (R.kB * T) := by
+  have hL2 : 2 ≤ L := by have := H.four_le; omega
   have I1' := R.thermal_lap G Λ rh T hdS hrh.1 hrh.2 I1
   have hE : (∑ l, Es l) / Fintype.card H.Loop = R.kB * T := R.string_energy _ T hGibbs.1 I1'
-  refine ⟨hE, hE.trans I1', ⟨fun l => Es l * R.tc / R.ℏ, fun l => hEs l, ?_⟩,
+  refine ⟨hE, hE.trans I1', ⟨fun l => Es l * R.tc / R.ℏ, fun _ => rfl,
+    fun l σ => ?_, ?_⟩,
     (R.string_split T (R.kB * T) I1' rfl).1, (R.string_split T (R.kB * T) I1' rfl).2.2⟩
-  -- the mean decrease of the global phase per tick is the mean energy times `t_c/ℏ`: `1/L`
+  · -- the tick of either sense is the factor of the first times the identity
+    rw [(τ l).eq_smul_one hL2 σ]
+    cases σ
+    · rw [← (τ l).factor_eq, hEs l]
+    · rw [hEs l]
   reg_facts R
   have htc : R.tc ≠ 0 := by unfold Reg.tc; positivity
   have hsum : ∑ l, Es l * R.tc / R.ℏ = (∑ l, Es l) * R.tc / R.ℏ := by
@@ -597,6 +696,67 @@ theorem temperature_floor (R : Reg) (G Λ rh a T' : ℝ) (hdS : Derived.deSitter
   rw [R.surface_gravity_eq G Λ rh hdS hrh.1 hrh.2] at h
   exact R.temperature_floor a T' h
 
+/-- **The temperature seen near a body lies within `E_c/L` above the Unruh temperature of the
+field** (Sec. III.C: "the mean share per string is set by the Unruh temperature of the pull,
+which an observer held on the sphere sees where the pull far exceeds the push and the horizon's
+surface gravity").  An observer held at the acceleration `a` sees the Deser–Levin temperature,
+`k_BT′ = (ℏ/2πc)√(a² + a_Λ²)` (`hDL`, with `Reg.surface_gravity_eq` for `a_Λ`).  The statement
+takes `a` to be the field of the solution at `r`, `g = GM/r² − c²r/R_Λ²`, the pull less the push
+(`push`), with the pull exceeding the push (`hpp`).  `T_N` is the Unruh temperature of the pull,
+`k_BT_N = (ℏ/2πc)(GM/r²)` (`I1N`, as `temperature_led` takes it at `g_N`).  It takes the
+Deser–Levin temperature of the solution without a mass at the acceleration of the field of the
+solution about the mass.  The statement is a two-sided bound: `k_BT′` lies strictly between the
+Unruh energy of the field, `k_BT_N − (ℏ/2πc)(c²r/R_Λ²)`, and that energy plus the horizon's
+`E_c/L = (ℏ/2πc)a_Λ`.  So the temperature seen lies within the horizon's temperature above the
+Unruh temperature of the field; where the push and the horizon's temperature are small beside the
+pull's, it is the Unruh temperature of the pull to within them.  The statement does not show
+that the observer is held at the field of the solution, which it takes, nor that the mean share
+per string is set by `T_N`, which is `newton`; it gives no figure for the push or the horizon at
+a given radius.  Sources: the Deser–Levin temperature, with the surface gravity of the horizon of
+the solution without a mass, and the horizon thermal at the pull (thermodynamics); the constant
+`Λ = 3/R_Λ²` (`Derived`), which makes the field the pull less the push and the surface gravity
+`a_Λ`; and the conditions: `r_h` the radius of that horizon, the pull exceeds the push. -/
+theorem temperature_near_body (R : Reg) (G M Λ r rh T' TN : ℝ)
+    (hdS : Derived.deSitter_horizon R G Λ) (hrh : Condition.horizon_radius R G Λ rh)
+    (hpp : Condition.pos (G * M / r ^ 2 - R.c ^ 2 * r / R.RL ^ 2))
+    (hDL : Thermo.deser_levin R G Λ rh (R.gSdS G M Λ r) T')
+    (I1N : Thermo.horizon_thermal R (G * M / r ^ 2) TN) :
+    R.kB * TN - R.ℏ / (2 * R.pi * R.c) * (R.c ^ 2 * r / R.RL ^ 2) < R.kB * T' ∧
+    R.kB * T' < R.kB * TN - R.ℏ / (2 * R.pi * R.c) * (R.c ^ 2 * r / R.RL ^ 2) + R.Ec / R.L := by
+  reg_facts R
+  have hRL := R.RL_pos
+  have hpp' : 0 < G * M / r ^ 2 - R.c ^ 2 * r / R.RL ^ 2 := hpp
+  have hr0 : r ≠ 0 := by rintro rfl; simp at hpp'
+  have hg : R.gSdS G M Λ r = G * M / r ^ 2 - R.c ^ 2 * r / R.RL ^ 2 := by
+    rw [R.gSdS_eq G M Λ r hr0, (R.deSitter G Λ).1 hdS]
+    field_simp
+  have hsg := R.surface_gravity_eq G Λ rh hdS hrh.1 hrh.2
+  have haΛ : 0 < R.aΛ := by unfold Reg.aΛ; positivity
+  have h1 : R.kB * T' = R.ℏ / (2 * R.pi * R.c) *
+      Real.sqrt ((G * M / r ^ 2 - R.c ^ 2 * r / R.RL ^ 2) ^ 2 + R.aΛ ^ 2) := by
+    have h : R.kB * T' =
+        R.ℏ / (2 * R.pi * R.c) * Real.sqrt ((R.gSdS G M Λ r) ^ 2 + (-R.gSdS G 0 Λ rh) ^ 2) := hDL
+    rwa [hsg, hg] at h
+  have h3 : R.kB * TN = R.ℏ / (2 * R.pi * R.c) * (G * M / r ^ 2) := by
+    have h : R.kB * TN = R.ℏ / (R.La (G * M / r ^ 2) * R.tc) := I1N
+    rw [h]; unfold Reg.La Reg.tc
+    rcases eq_or_ne (G * M / r ^ 2) 0 with h0 | h0
+    · rw [h0]; simp
+    · field_simp
+  have hfl : R.Ec / R.L = R.ℏ / (2 * R.pi * R.c) * R.aΛ := by
+    unfold Reg.Ec Reg.aΛ Reg.RL; field_simp
+  have hk : 0 < R.ℏ / (2 * R.pi * R.c) := by positivity
+  rw [h1, h3, hfl]
+  constructor
+  · rw [← mul_sub]
+    apply mul_lt_mul_of_pos_left _ hk
+    rw [Real.lt_sqrt hpp'.le]
+    nlinarith
+  · rw [← mul_sub, ← mul_add]
+    apply mul_lt_mul_of_pos_left _ hk
+    rw [Real.sqrt_lt' (by positivity)]
+    nlinarith
+
 /-- **The equation of state** (Sec. VI): `w = −1` exactly, at every time.  Sources: the first law
 for the cosmic fluid (thermodynamics), `L` and the cell constant (Postulate 1), and `c`, `ℏ`, `k_B`
 the defining constants of the SI (the units), with the universe expanding (conditions). -/
@@ -628,6 +788,48 @@ theorem ceiling {Cell : Type*} [Fintype Cell] (N L : ℕ) (hN : Condition.one_le
     exact Capacity.frac_pos_lt_one b _ (Finset.mem_filter.2 ⟨Finset.mem_univ x, hx⟩) hbx
       (Finset.mem_filter.2 ⟨Finset.mem_univ y, hy⟩) hby).trans hL
 
+/-- **The ceiling in terms of `G` and `Λ`** (Sec. I: "The qubit ceiling, which needs no input
+from gravity, must find the same `L`"; Sec. III.C: "the largest ring ties `G` to `L` and to `Λ`
+(Sec. IV.D), and the same `L` caps a quantum computer (Sec. IV.A)").  On the hypotheses of
+`ceiling`, a random state of `N` qubits on a ring of at most `L` cells, and those of `G_Lambda`,
+`GΛ = 12πc³/(ℏL² ln 2)`, the ceiling reads `2^N ≤ √(12πc³/(ℏGΛ ln 2))`: the number that caps a
+random state is the number that the measured `G` and `Λ` fix.  The statement takes the one `L` of
+Postulate 1 for both: the natural number that bounds the cells of the qubit's ring is the
+register's `R.L` (`hRL`, `Condition.same_L`).  The ceiling itself needs no input from gravity;
+`G` and `Λ` enter only through `hJ` and `hdS`, which fix `GΛ` by `R.L`.  The statement does not
+take `1 ≤ N`, which `ceiling` takes: at `N = 0` the bound `1 ≤ L` holds, since by `hout` an outcome
+of the random state is shown at a cell.  At `N = 0` the hypotheses, by `2^(0−1) = 1`, are those of
+one qubit.  It does not state the figure `N_max = 204`, which `Numerics.nmax_cos` certifies for
+`L_cos`.  Sources: as `ceiling`, Postulate 1's "No ring has more than `L` cells" (`hL`) and its
+sentences on the bits as outcomes and the joint measurement (`hout`); as `G_Lambda`, `G` from
+Jacobson's step with the count and the horizon at `R_Λ` (`Derived`); the conditions: the random
+state and `R.L = L`. -/
+theorem ceiling_from_G_Lambda {Cell : Type*} [Fintype Cell] (R : Reg) (G Λ : ℝ) (N L : ℕ)
+    (hL : P1.ring_cells Cell L) (e : Cell → Fin (2 ^ (N - 1))) (b : Cell → Bool)
+    (pr : Fin (2 ^ (N - 1)) → Bool → ℝ) (hout : P1.outcomes_at_positions pr e b)
+    (hrandom : Condition.random_state pr) (hJ : Derived.jacobson_G R G)
+    (hdS : Derived.deSitter_horizon R G Λ) (hRL : Condition.same_L R L) :
+    (2 : ℝ) ^ N ≤ Real.sqrt (12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2)) := by
+  have hRL' : R.L = L := hRL
+  have h1 : (2 : ℝ) ^ N ≤ R.L := by
+    rw [hRL']
+    rcases Nat.eq_zero_or_pos N with h0 | hpos
+    · subst h0
+      obtain ⟨x, -, -⟩ := hout 0 true (hrandom 0 true)
+      have hc : 1 ≤ Fintype.card Cell := Fintype.card_pos_iff.2 ⟨x⟩
+      have : 1 ≤ L := hc.trans hL
+      rw [pow_zero]
+      exact_mod_cast this
+    · exact_mod_cast ceiling N L hpos hL e b pr hout hrandom
+  have h2 : 12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2) = R.L ^ 2 := by
+    have hGΛ := (G_Lambda R G Λ hJ hdS).1
+    reg_facts R
+    have e : R.ℏ * G * Λ * R.ln2 = R.ℏ * R.ln2 * (G * Λ) := by ring
+    rw [e, hGΛ]
+    field_simp
+  rw [h2, Real.sqrt_sq R.L_pos.le]
+  exact h1
+
 /-- **Einstein's equations** (Sec. III, Eq. (einstein)): with `κ = 2πk_B/(ℏcη)` for the entropy
 density `η` of every local horizon, there is one constant `Λ` with `R_ab − ½R g_ab + Λ g_ab = κT_ab`
 at every point, with matter and without.  The density is one law, the same on every local horizon
@@ -635,7 +837,8 @@ at every point, with matter and without.  The density is one law, the same on ev
 `G` (`jacobson_G`, `jacobson_G_exact`).  Sources: Postulate 2's two clauses on laws, for the entropy
 density; Jacobson's step at every point (`Derived`, `jacobson_step`); the first law for every
 observer (thermodynamics); the contracted Bianchi identity (Lorentzian geometry); and the
-conditions: a cell on a ring, where the density is read, and the density positive. -/
+conditions: a cell on a ring, where the density is read, and the density positive.  It takes the
+register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem einstein {H : Horizon L} (R : Reg) (η : H.Cell → H.Loop → ℝ)
     (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀) (hη : Condition.pos (η x₀ l₀))
@@ -713,7 +916,8 @@ that it is positive.  Einstein's equations (`einstein`) without matter outside t
 equations, which for the static, spherically symmetric metric `Schwarzschild.static_vacuum`
 solves.  Sources: those of `einstein`; the static, spherically symmetric solution about a body at
 rest, with the curvature of its metric (Lorentzian geometry); and the conditions: the density
-positive, no matter between `a > 0` and `b`, Schwarzschild's unit of time, `G > 0`. -/
+positive, no matter between `a > 0` and `b`, Schwarzschild's unit of time, `G > 0`.  It takes the
+register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem schwarzschild_deSitter {H : Horizon L} (R : Reg)
     (η : H.Cell → H.Loop → ℝ) (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀) (hη : Condition.pos (η x₀ l₀))
@@ -784,6 +988,55 @@ theorem horizon_drawn_in (R : Reg) (G M Λ : ℝ) (hΛ : Derived.deSitter_horizo
       ∀ r, R.RL - G * M / R.c ^ 2 ≤ r → R.fSdS G M Λ r < 0 :=
   R.sds_outer_horizon G M Λ hΛ hε h13
 
+/-- **The circle of a black hole's horizon is shorter than a largest ring** (Sec. IV.D: "The
+solution with a mass, Schwarzschild–de Sitter, has at its horizons circles shorter than a largest
+ring: the great circles of the cosmological horizon, of `L_M = L − 2α/ln 2` cells (Sec. IV.C),
+and, for a black hole, of its own horizon, of `L′ = 4πGM/c²ℓ_c` cells").  About a body of mass
+`M` at rest, with the constant `Λ = 3/R_Λ²` (`Derived.deSitter_horizon`), `GM/c² > 0` and
+`13GM/c² < R_Λ`, the solution has a horizon at a radius `r` (`Reg.sds_inner_horizon`, a zero of
+`f`) whose circle is shorter than a largest ring, `2πr < Lℓ_c` (with `R_Λ = Lℓ_c/2π`), and whose
+length in cells `2πr/ℓ_c` lies above `L′ = 4πGM/c²ℓ_c` and below `L′(1 + 8m²/R_Λ²)`, with
+`m = GM/c²`.  So the circle has `L′` cells to relative order `m²/R_Λ²`.  The statement takes a
+zero of `f` as the horizon, as `horizon_drawn_in` does; it does not state that the surface at
+that radius is a null surface, nor that the circle is a geodesic, nor whether such circles are
+rings.  It takes the metric function `fSdS` of the solution, which `Main.schwarzschild_deSitter`
+derives, without that result as a binder, as `horizon_drawn_in` does.  It does not state that no
+zero of `f` lies below `r` (`Reg.sds_inner_horizon` states `f < 0` on `(0, 2m]`), nor that `L′`
+is a whole number.  The cosmological horizon's circles, of `L_M` cells, are `horizon_drawn_in`
+and the count of Sec. IV.C.  Sources: the constant (`Derived`); and the conditions:
+`GM/c² > 0`, and the mass small, `13GM/c² < R_Λ`. -/
+theorem black_hole_circle (R : Reg) (G M Λ : ℝ) (hΛ : Derived.deSitter_horizon R G Λ)
+    (hε : Condition.pos (G * M / R.c ^ 2)) (h13 : Condition.small_mass R G M) :
+    ∃ r, R.fSdS G M Λ r = 0 ∧ 2 * R.pi * r < R.L * R.ℓc ∧
+      4 * R.pi * G * M / (R.c ^ 2 * R.ℓc) < 2 * R.pi * r / R.ℓc ∧
+      2 * R.pi * r / R.ℓc
+        < 4 * R.pi * G * M / (R.c ^ 2 * R.ℓc) * (1 + 8 * (G * M / R.c ^ 2) ^ 2 / R.RL ^ 2) := by
+  have hε' : 0 < G * M / R.c ^ 2 := hε
+  have h13' : 13 * (G * M / R.c ^ 2) < R.RL := h13
+  obtain ⟨⟨r, ⟨hr1, hr2⟩, hr0⟩, -⟩ := R.sds_inner_horizon G M Λ hΛ hε' h13'
+  have hRL := R.RL_pos
+  reg_facts R
+  have hδ : 16 * (G * M / R.c ^ 2) ^ 3 / R.RL ^ 2 < G * M / R.c ^ 2 := by
+    rw [div_lt_iff₀ (by positivity)]
+    have : 169 * (G * M / R.c ^ 2) ^ 2 < R.RL ^ 2 := by nlinarith
+    nlinarith
+  have hrRL : r < R.RL := by linarith
+  have hLl : R.L * R.ℓc = 2 * R.pi * R.RL := by unfold Reg.RL; field_simp
+  have hL' : 4 * R.pi * G * M / (R.c ^ 2 * R.ℓc) = 2 * R.pi * (2 * (G * M / R.c ^ 2)) / R.ℓc := by
+    field_simp
+    ring
+  have hU : 4 * R.pi * G * M / (R.c ^ 2 * R.ℓc) * (1 + 8 * (G * M / R.c ^ 2) ^ 2 / R.RL ^ 2)
+      = 2 * R.pi * (2 * (G * M / R.c ^ 2) + 16 * (G * M / R.c ^ 2) ^ 3 / R.RL ^ 2) / R.ℓc := by
+    field_simp
+    ring
+  refine ⟨r, hr0, ?_, ?_, ?_⟩
+  · rw [hLl]
+    exact mul_lt_mul_of_pos_left hrRL (by positivity)
+  · rw [hL']
+    exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hr1 (by positivity)) R.ℓc_pos
+  · rw [hU]
+    exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hr2 (by positivity)) R.ℓc_pos
+
 /-- **A register with an `L` in Planck's band** (Sec. II): a register with Postulate 2's incidence
 and the maps of its clause that no cell differs from another exists for `L = 2(52289¹³ + 1) = 4.36882 × 10⁶¹`, and
 this `L` lies between the least and the greatest `L_cos` over the box of Planck's
@@ -792,7 +1045,8 @@ this `L` lies between the least and the greatest `L_cos` over the box of Planck'
 Singer's theorem gives the register (`Singer.homogeneous_register_of_prime_power`).  It is one
 example among many: near `L_cos`, `L/2 − 1` is prime for about one even `L` in `141`, so about
 `4 × 10⁵⁷` allowed values lie in the band, by Dusart's bounds on the number of primes, which the
-files do not prove.  Sources: Postulate 2's clauses on incidence and its clause that no cell
+files do not prove; `Numerics.prime_density_figures` certifies the paper's figures `141` and
+`3 × 10⁵⁷` from `L_cos`.  Sources: Postulate 2's clauses on incidence and its clause that no cell
 differs from another, as the structures `Horizon` and `Horizon.Positions` carry them, with the maps
 of `Horizon.Symmetry` in `Horizon.Homogeneous`: the result is that a register which meets them
 exists.  The rest is mathematics, with the inputs of Appendix A (`c`, `ℏ`, `G`, and Planck's `H₀`
@@ -829,19 +1083,13 @@ the fourth giving `4 ≤ L`. -/
 theorem register_finite (H : Horizon L) : Finite H.Cell ∧ Finite H.Loop :=
   H.finite_cell_and_loop H.four_le
 
-/-- **`L` is even** (Sec. II): an opposite lies halfway around a ring of `L` cells.  This is the
-paper's argument, and it takes the positions along the rings (`P`).  The conclusion also follows
-from the clauses on incidence alone, since twice the number of largest rings through a cell is `L`
-(`Horizon.even_L`), so the statement holds without `P`.  Sources: Postulate 2's "the same cell
-halfway around every largest ring through it" (`Positions`) and its fourth clause, for a ring
-with a cell. -/
-theorem register_even (H : Horizon L) (P : H.Positions) : Even L := by
-  obtain ⟨l₁, -, -⟩ := H.two_loops
-  have hL := H.four_le
-  have hne : (H.cells l₁).Nonempty := by
-    rw [← Finset.card_pos, H.card_cells]; omega
-  obtain ⟨y, hy⟩ := hne
-  exact P.even_of_halfway (by omega) l₁ y hy
+/-- **`L` is even** (Sec. II).  The result proves an even `L`, and the conclusion follows from the
+clauses on incidence alone: twice the number of largest rings through a cell is `L`
+(`Horizon.even_L`).  The paper's argument, that an opposite lies halfway around a ring of `L`
+cells, is `Horizon.Positions.even_of_halfway`, which takes the numbering `Positions`.  Sources:
+Postulate 2's clauses on incidence (the structure `Horizon`), the fourth giving `4 ≤ L`
+(`Horizon.four_le`). -/
+theorem register_even (H : Horizon L) : Even L := H.even_L H.four_le
 
 open scoped Quaternion in
 /-- **Two cells that are not opposite lie on exactly one largest ring** (Sec. II), Postulate 2's
@@ -850,7 +1098,8 @@ antipodal lie on exactly one geodesic**, which Sec. II matches with it: on the t
 radius `ρ`, a closed spacelike geodesic of length `2πρ` through both exists, and any two have the
 same path (Riemannian geometry, `TwoCells.geodesic_through_two`, in four dimensions).  The second
 and third parts are that geometry, proved in the files, and take no premise.  Sources: the clause;
-the conditions: the two cells, or the two points, neither equal nor opposite. -/
+the conditions: the two cells, or the two points, neither equal nor opposite.  It takes the
+register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem ring_through_two_cells (H : Horizon L) (x y : H.Cell)
     (hxy : Condition.not_opposite H x y) {ρ : ℝ} {p q : ℍ} (hpq : Condition.two_points ρ p q) :
     (∃! l : H.Loop, x ∈ H.cells l ∧ y ∈ H.cells l) ∧
@@ -870,29 +1119,69 @@ theorem ring_through_two_cells (H : Horizon L) (x y : H.Cell)
 /-- **The register is a finite projective plane of order `L/2 − 1`, with `R` points and `R` lines**
 (Sec. II), for `L ≥ 6`: with a cell and its opposite as a point and a largest ring as a line, the
 incidence clauses are those of a projective plane (`Horizon.projectivePlane`), of order
-`q = L/2 − 1`, with `q² + q + 1` lines and as many points.  Sources: Postulate 2's clauses in the
-structure; the condition `L ≥ 6`. -/
+`q = L/2 − 1`, with `q² + q + 1` lines and as many points.  With the clause of Postulate 2 that
+no cell differs from another, its symmetries carry any point to any other (`plane_symmetries`).
+Sources: Postulate 2's clauses in the
+structure; the condition `L ≥ 6`.  It takes the register, the structure `Horizon`, which carries
+Postulate 2's clauses on incidence. -/
 theorem projective_plane (H : Horizon L) (h6 : Condition.six_le L) :
     2 * (H.order h6 + 1) = L ∧
     Fintype.card H.Loop = H.order h6 ^ 2 + H.order h6 + 1 ∧
     Fintype.card H.Pt = Fintype.card H.Loop :=
   ⟨H.two_mul_order_add_one h6, H.card_loop_eq_order h6⟩
 
+/-- **The plane's symmetries carry any point to any other** (Sec. II, "The count": "by the clause
+of Postulate 2 that no cell differs from another, the plane must also have symmetries that carry
+any point to any other").  The points of the plane are the opposite pairs of cells (`Horizon.Pt`,
+`Horizon.pt`) and its lines the largest rings; every point is the point of either of its two
+cells.  For any two cells `x` and `y` there are a bijection `σ` of the points and a bijection
+`τ` of the rings, a symmetry of the plane: a point lies on a ring exactly when its image lies on
+the ring's image, and `σ` carries the point of `x` to the point of `y`.  So some symmetry of the
+plane carries any point to any other.  In the proof `σ` and `τ` are the action of the symmetry
+`s` of the register that Postulate 2 gives for the two cells, `σ (pt z) = pt (s z)` and `τ` the
+map of the rings of `s`; `σ` is well defined since `s` carries opposite cells to opposite cells
+(`Horizon.Symmetry.cellMap_opp`).  The statement does not show that `σ` and `τ` come from a
+symmetry of the register.  It takes the two cells as its objects, since a point is no object
+type of the premise ledger.  The statement uses the register's part of the clause alone, that
+some symmetry carries any cell to any other; it does not use the part that the symmetry leaves
+every law unchanged.  It does not say which orders a plane with such symmetries can have.
+Sources: Postulate 2's clause that no cell differs from another (`hsym`), for the law `f`.  It
+takes the register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
+theorem plane_symmetries {H : Horizon L} {V : Type*} (f : H.Cell → H.Loop → V)
+    (hsym : P2.homogeneous H f) (x y : H.Cell) :
+    ∃ (σ : H.Pt ≃ H.Pt) (τ : H.Loop ≃ H.Loop),
+      (∀ (l : H.Loop) (p : H.Pt), p ∈ l ↔ σ p ∈ τ l) ∧ σ (H.pt x) = H.pt y := by
+  obtain ⟨s, hs, -⟩ := hsym x y
+  have hrel : ∀ a b : H.Cell, H.pairSetoid a b ↔ H.pairSetoid (s.cellMap a) (s.cellMap b) := by
+    intro a b
+    show (b = a ∨ b = H.opp a) ↔ (s.cellMap b = s.cellMap a ∨ s.cellMap b = H.opp (s.cellMap a))
+    rw [← Horizon.Symmetry.cellMap_opp, s.cellMap.injective.eq_iff, s.cellMap.injective.eq_iff]
+  refine ⟨Quotient.congr s.cellMap hrel, s.loopMap, fun l p => ?_, ?_⟩
+  · induction p using Quotient.inductionOn with | h z => ?_
+    exact s.mem_iff l z
+  · show H.pt (s.cellMap x) = H.pt y
+    rw [hs]
+
 /-- **Every ring crosses every observer's horizon, with half its cells inside** (Sec. II, Eq. (S);
 the Data availability): with the horizon `L/4` cells from the observer's cell, every largest ring
 crosses it, the weights of its cells sum to `L/2`, and the horizon's entropy, one bit per ring, is
 `S_hor(1 − 2/L + 4/L²)` with the count's rings.  The first two parts take the structures alone,
 and the third takes thermodynamics.  Sources: Postulate 2's clauses on incidence (the structure
-`Horizon`), whose fourth gives `4 ≤ L`, and the positions along the rings (`Positions`); the
-thermal state of free strings and the senses from it (thermodynamics); the condition `R.L = L`. -/
-theorem rings_cross_horizon [NeZero L] (H : Horizon L) (Pos : H.Positions) (R : Reg)
+`Horizon`), whose fourth gives `4 ≤ L` and so `L ≠ 0`, and the order of each ring's cells
+(`Positions`); the thermal state of free strings, each over the string's two senses
+(thermodynamics); the two senses of a string with one energy: the energy of a sense is the energy of
+the factor of its tick, and the two ticks are one map by Postulate 2's clause on directions (the
+field `hdir` of `Tick`), so the two energies are one (`Qubit.Tick.energy_eq`); the condition `R.L =
+L`. -/
+theorem rings_cross_horizon (H : Horizon L) (Pos : H.Positions) (R : Reg)
     (hRL : Condition.same_L R L) (B : H.Cell)
     (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ)
-    (hfree : Thermo.free_strings H P q) (hq : Thermo.sense_from_state H T β En q) :
+    (hfree : Thermo.free_strings H P q) (hq : Thermo.senses_thermal T β En q) :
     (∀ l, Pos.CrossesHorizon B l) ∧
     (∀ l : H.Loop, ∑ X ∈ H.cells l, Horizon.Positions.weight (L := L) (Pos.dist B X) = (L : ℝ) / 2) ∧
     Bridge.horizonEntropy H P = R.Shor * (1 - 2 / R.L + 4 / R.L ^ 2) := by
   have hL := H.four_le
+  have : NeZero L := ⟨by omega⟩
   obtain ⟨hc, he⟩ := Bridge.horizon_counts_every_ring H R Pos hL hRL B T β En P q hfree hq
   exact ⟨hc, (Bridge.horizon_entropy_count H R Pos hL hRL B).1, he⟩
 
@@ -908,35 +1197,25 @@ theorem opposite_halfway (H : Horizon L) (Pos : H.Positions) (B : H.Cell) (l : H
     Pos.offset l B (H.opp B) = L / 2 :=
   Pos.offset_opp_self H.four_le l B hB
 
-/-- **A free string holds one bit, either sense with the probability `1/2`** (Sec. II): the tick
-multiplies the strings of both senses by one factor, so the senses have one energy
-(`Qubit.Tick.energy_eq`), and the string's thermal state, the Gibbs state over the two senses
-(`Qubit.Tick.state`), gives each the probability `1/2`, with the entropy `ln 2`, the most a qubit
-holds (thermodynamics as mathematics, on the qubit).  The third part, the bound `ln 2` on the
-entropy of a qubit's two outcomes, is mathematics and takes no premise.  Sources: Sec. II's
-sentence on the tick of a string of one sense (Postulates 1 and 2; the field `hsense` of `Tick`);
-the objects are the tick, the inverse temperature and the energy as a function of the tick's
-factor. -/
-theorem string_one_bit (T : Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) :
-    Qubit.bornProb (T.state β En) Qubit.e₁ = 1 / 2 ∧
-    Qubit.entropy (Qubit.prob (T.state β En) 0) = Real.log 2 ∧
-    ∀ p, Qubit.entropy p ≤ Real.log 2 :=
-  ⟨T.bornProb_state β En, T.entropy_state β En,
-    (Qubit.entropy_thermal β (T.energy En true)).2⟩
-
-/-- **The probability of the outcome `1` is the share of the bits** (Sec. II, Eq. (raqm)): in the
-state of a string with `m` 1s and the position `n`, the Born probability of `1` is `m/L`; and
-**half the bits of a string in the thermal state are 1s on average** (Sec. II): over the mixture
-of strings that the thermal state is, the expected share of 1s is `1/2`.  The first part holds by
-the definition of the string's state, Postulate 1's qubit with Eqs. (qubit) and (raqm), and takes
-no premise.  Sources, for the second part: Sec. II's sentence on the tick of a string of one sense
-(Postulates 1 and 2; the field `hsense` of `Tick`), which makes the thermal state half the
-identity; the condition: the thermal state as a mixture of strings. -/
-theorem share_of_bits [NeZero L] (m n : ℕ) {S : Type*} [Fintype S] (T : Qubit.Tick L)
-    (β : ℝ) (En : ℂ → ℝ) (ms ns : S → ℕ) (p : S → ℝ) (hmix : Condition.string_mixture T β En ms ns p) :
-    Qubit.bornProb (Qubit.proj (Qubit.stringState L m n)) Qubit.e₁ = m / L ∧
-    ∑ s, p s * (ms s / L) = 1 / 2 :=
-  ⟨Qubit.share_stringState L m n, Qubit.half_bits_thermal T β En ms ns p hmix⟩
+/-- **A free string holds one bit** (Sec. II: "By a configuration of a free string we mean the way
+the shift carries its bits around the ring, one of the two senses.  We take a horizon's entropy to
+count the configurations of its strings, not their bits, which are possible outcomes of a
+measurement (Postulate 1).  The two senses have one energy (above), so in the horizon's thermal
+state (Sec. III) either has the probability 1/2, and the string holds one bit, `k_B ln 2`.").  The
+two senses have one energy (`Qubit.Tick.energy_eq`, from
+the field `hdir` of `Tick`), so at every inverse temperature `β` either sense has the Gibbs weight
+`1/2` among the two, the first part (`Entropy.gibbs_two_equal`), and the binary entropy of that
+weight is `ln 2`, one bit, the second part.  Sources: the tick of a free string, of which the
+proof takes the field `hdir` alone, Postulate 2's clause on directions (the structure `Tick`);
+`free_tick_factor` adds that the factor is the factor on every state; the objects are the tick and
+the energy as a function of the tick's factor, which is Sec. II's definition of energy ("A state
+that one tick multiplies by `e^{−iΔ}` has energy `ℏΔ/t_c`"; `Qubit.Tick.energy`). -/
+theorem string_one_bit (T : Qubit.Tick L) (En : ℂ → ℝ) :
+    (∀ (β : ℝ) (σ : Bool), Entropy.gibbs (T.energy En) β σ = 1 / 2) ∧
+    ∀ β : ℝ, Real.binEntropy (Entropy.gibbs (T.energy En) β true) = Real.log 2 :=
+  ⟨fun β σ => Entropy.gibbs_two_equal (T.energy En) β (T.energy_eq En) σ, fun β => by
+    rw [Entropy.gibbs_two_equal (T.energy En) β (T.energy_eq En) true, one_div,
+      Real.binEntropy_two_inv]⟩
 
 /-- **The horizon's radius and area in cells** (Secs. II and IV.D, Eq. (ident)): the solution
 without a mass has its horizon at `R_Λ` (`hdS`), so a radius `r_h > 0` at which its metric function
@@ -1085,7 +1364,9 @@ the outcome at a position (Postulate 1, `hout`), so both values would put a `1` 
 block, and a block of one cell has the fraction `0` or `1` (`Capacity.one_cell_block`).  So in a
 state that the register holds on blocks of one cell, a joint outcome occurs with at most one
 value of the string's bit, as in a state of the Greenberger–Horne–Zeilinger type: "blocks of
-fraction 0 or 1, one cell each".  Sources: Postulate 1's sentence on the bits as the possible
+fraction 0 or 1, one cell each"; such a state is held so on a string of two cells at `N ≥ 2`
+(`Capacity.ghz_held`), and on any string of at least two cells at `N ≥ 3`
+(`Capacity.ghz_held_long`).  Sources: Postulate 1's sentence on the bits as the possible
 outcomes of one measurement, with its sentence that any two qubits can be measured jointly
 (`hout`); the condition: the block has one cell. -/
 theorem one_cell_block {Cell K : Type*} [Fintype Cell] [DecidableEq K] (e : Cell → K)
@@ -1258,7 +1539,8 @@ crossing, one value by Postulate 2's two clauses and the count's at leading orde
 `L_M²/4` bits with `L_M = L − 2α/ln 2`, the count `N_s` of that sphere.  Sources:
 Postulate 2's two clauses on laws (one density); `G` (`Derived`); the constant of the solution
 without a mass (`Derived`); the count's density at leading order (`Approx`); the conditions: the
-two crossings are crossings, the horizon's radius. -/
+two crossings are crossings, the horizon's radius.  It takes the register, the structure `Horizon`,
+which carries Postulate 2's clauses on incidence. -/
 theorem massive_horizon {H : Horizon L} (R : Reg) (G M Λ rh : ℝ)
     (η : H.Cell → H.Loop → ℝ) (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀)
@@ -1279,7 +1561,8 @@ area `4πr_s²`, `r_s = 2GM/c²`, at the entropy density, the law `η` at any cr
 Postulate 2's two clauses and the count's at leading order, gives `(L'²/4) ln 2` with
 `L' = 4πGM/c²ℓ_c` cells around it.  Sources: Postulate 2's two clauses on laws; the count's
 density at leading order (`Approx`); the constant of the solution without a mass (`Derived`); the
-conditions: the two crossings are crossings, the horizon's radius. -/
+conditions: the two crossings are crossings, the horizon's radius.  It takes the register, the
+structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem black_hole_horizon {H : Horizon L} (R : Reg) (G M Λ rh : ℝ)
     (η : H.Cell → H.Loop → ℝ) (hsym : P2.homogeneous H η) (hdir : P2.directions H η)
     {l₀ : H.Loop} {x₀ : H.Cell} (h₀ : Condition.on_ring H l₀ x₀)
@@ -1414,14 +1697,274 @@ theorem carriers_share (R : Reg) (G M r a TN Ta b Ncar εc κ : ℝ)
   exact ⟨R.share_acceleration M (R.Ns r) b TN Ta (G * M / r ^ 2) a hNs hbpos hgN ha hN hK I1N I1a,
     hκv, hN, hεc, hεT, hlarger⟩
 
+/-- **Eq. (share) gives the pull of the mass exactly where `b = 1`** (Sec. IV.C).  The acceleration
+of Eq. (share) is `a = g_N/b` (`hab`, derived in `carriers_share`), the carriers are the fraction
+`b` of the sphere's `N_s(r)` strings (`hNcar`, the definition of `b`), and `a > 0` (`ha0`).  Then
+`a` is the pull of the mass, the field `GM/r²` that a mass `M` adds to the Schwarzschild–de Sitter
+field in its weak-field reading, at every `Λ` (`Reg.gSdS`, `Reg.pull`, `Reg.pull_eq`), if and only
+if `b = 1`, and so, by the definition of `b`, if and only if the carriers are all the strings of
+the sphere, `N_car = N_s(r)`.  So where `b ≠ 1` the acceleration of Eq. (share) is not that pull,
+and in the paper `0 < b ≤ 1`; Sec. IV.C: Eq. (newton) "holds in the solution of Einstein's
+equations about the body, so where `b < 1` Eq. (share) departs from them".  The statement takes
+neither the balance of Sec. III nor a solution as a hypothesis: `pull` is a definition on the
+metric function `fSdS`, as in `newton`.  The balance leads to that field by `jacobson_step`
+and `schwarzschild_deSitter`, whose proof passes through Einstein's equations as `einstein`
+does, and `share_on_solution` states this result on that solution, for the field of the mass
+read off its metric, at the mass and the constant that the metric has and at a radius where the
+solution holds.  Sec. IV.C: "The balance of Sec. III counts one Landauer energy for every ring
+that a horizon gains, which is the case `b = 1`."  `Reg.clausius` states the balance's count.
+Sources: the acceleration of the share (`Derived`, `share_acceleration`); the definitions `gSdS`
+and `pull`, which take no premise; and the conditions: `a > 0`, the carrier fraction. -/
+theorem share_at_pull (R : Reg) (G M Λ r a b Ncar : ℝ) (ha0 : Condition.pos a)
+    (hNcar : Condition.carrier_fraction R b Ncar r)
+    (hab : Derived.share_acceleration a (G * M / r ^ 2) b) :
+    (Condition.pull_of R G M Λ r a ↔ b = 1) ∧
+    (Condition.pull_of R G M Λ r a ↔ Ncar = R.Ns r) := by
+  reg_facts R
+  have ha0' : (0 : ℝ) < a := ha0
+  have hab' : a = G * M / r ^ 2 / b := hab
+  have hNcar' : Ncar = b * R.Ns r := hNcar
+  -- `r = 0` or `b = 0` would make the acceleration of Eq. (share) zero
+  have hr : r ≠ 0 := by
+    rintro rfl
+    rw [hab'] at ha0'
+    simp at ha0'
+  have hb : b ≠ 0 := by
+    rintro rfl
+    rw [div_zero] at hab'
+    exact ha0'.ne' hab'
+  have hNs : 0 < R.Ns r := by rw [R.bulk_counts r]; unfold Reg.n; positivity
+  have key : Condition.pull_of R G M Λ r a ↔ b = 1 := by
+    constructor
+    · intro ha
+      have h : a = R.pull G M Λ r := ha
+      rw [R.pull_eq G M Λ r hr] at h
+      rw [← h] at hab'
+      have h1 : a * b = a := (eq_div_iff hb).1 hab'
+      exact mul_left_cancel₀ ha0'.ne' (by rw [h1, mul_one])
+    · rintro rfl
+      show a = R.pull G M Λ r
+      rw [R.pull_eq G M Λ r hr, hab', div_one]
+  refine ⟨key, key.trans ⟨fun h => by rw [hNcar', h, one_mul], fun h => ?_⟩⟩
+  rw [hNcar'] at h
+  exact mul_right_cancel₀ hNs.ne' (by rw [h, one_mul])
+
+/-- **Newton's law and Eq. (newton) hold on the solution about the body** (Secs. III.C, IV.B and
+IV.C).  About a body at rest the solution of Einstein's equations is Schwarzschild–de Sitter:
+between the radii `r₁` and `r₂` its metric has `e^{2α} = e^{−2β} = f`, with the mass `M` and the
+constant `Λ` that the metric has (`hsol`), and `r` lies between those radii (`hr`).
+`schwarzschild_deSitter` concludes `hsol` for some `Λ` and some `M`, between an inner radius above
+zero and an outer radius, with Jacobson's step among its sources, and `jacobson_step` derives that
+step from the balance of Sec. III: the heat that crosses a local horizon, the register's entropy on
+it, and the Raychaudhuri equation.  Neither result fixes the value of the entropy density, and
+`schwarzschild_deSitter` holds for any `G > 0`; the balance's count enters this statement through
+`hJ`, `G` at the count's density at leading order (`jacobson_G`).  The field of the mass is read
+off the metric: the metric's field in the weak-field reading, `(c²/2)(e^{2α})′(r)`, less `Reg.gSdS`
+at `M = 0`, the field of the solution without the mass at the same `Λ`.  The statement has four
+parts.  That field is the pull `Reg.pull` at the mass and the constant of the metric: it meets the
+condition `pull_of` that `newton` takes and of which `share_at_pull` speaks.  It is `GM/r²`,
+Newton's law.  At the temperature `T` of the horizon of an observer held at an acceleration equal
+to that field (`I1`), `Mc² = 2N_s(r) k_BT ln 2`, two Landauer energies for each of the `N_s(r)`
+strings, the first equality of Eq. (newton).  And in cells the field `g` is
+`g/a_c = (M/m_c)/(πn² ln 2)`, its last line, where the paper writes `a` for the field and `α` for
+`M/m_c`.  Sec. IV.B: "Einstein's equations, Eq. (einstein), have Newton's law as their weak-field
+limit, Eq. (newton)."  Sec. IV.C: Eq. (newton) "holds in the solution of Einstein's equations about
+the body".  `newton` states the last three parts for the definition `Reg.pull`, at a mass, a
+constant and a radius of its own, and takes no solution; this statement holds them for the field
+read off the metric.  `hM` is the body: with `G, M > 0` the metric of `hsol` excludes `r = 0`,
+since just above `0` the function `f` is negative, and the field is a pull at a positive
+temperature; `newton` takes `r > 0` and `a > 0` as conditions.  The four parts hold without `hM` as
+well: for `M < 0` with a negative field and a negative temperature, and for `M = 0` by Lean's
+convention for division by zero; the condition gives the statement its meaning.  The statement
+takes no condition that the radii are positive, and the parts hold as well on a range of negative
+radii, where no sphere is meant.  `I1` is the thermal premise at the pull itself, as in `newton`;
+the statement does not derive that an observer held on the sphere sees that temperature, which
+Sec. III.C states for where the pull far exceeds the push and the horizon's surface gravity.
+`N_s(r)` is `Reg.Ns`, the count of Eq. (N), that of the sphere without the mass; the paper reads
+the shortfall of area that the mass makes as lowering the count, so that Eq. (newton) holds to
+first order in `GM/c²r` (Sec. III.C; `entropy_removed_sphere`), and that reading is no part of the
+statement.  The weak-field reading of the metric's field is taken as a definition, the expression
+`(c²/2)(e^{2α})′` of the statement, the reading that defines `Reg.gSdS`; the statement does not
+derive it from the motion of a body.  It uses the first half of `hsol`, `e^{2α} = f`.  For the same
+solution between positive radii, `komar_mass` states that `Mc²` is the Komar energy that the mass
+adds.  Sources: the solution about the body and `G` (`Derived`: `schwarzschild_deSitter`,
+`jacobson_G`); the horizon thermal at the field of the mass (thermodynamics); and the conditions:
+`r` between `r₁` and `r₂`, `M > 0`. -/
+theorem newton_on_solution (R : Reg) (G M Λ : ℝ) (α β : ℝ → ℝ) (r₁ r₂ r T : ℝ)
+    (hsol : Derived.schwarzschild_deSitter R G M Λ α β r₁ r₂)
+    (hr : Condition.between r r₁ r₂) (hJ : Derived.jacobson_G R G) (hM : Condition.pos M)
+    (I1 : Thermo.horizon_thermal R
+      (R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r) T) :
+    R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r = R.pull G M Λ r ∧
+    R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r = G * M / r ^ 2 ∧
+    M * R.c ^ 2 = 2 * R.Ns r * (R.kB * T * R.ln2) ∧
+    (R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r) / R.ac =
+      (M / R.mc) / (R.pi * R.n r ^ 2 * R.ln2) := by
+  reg_facts R
+  have hM0 : (0 : ℝ) < M := hM
+  have hG : 0 < G := by rw [(R.G_eq G hJ).1]; positivity
+  -- the metric of `hsol` excludes `r = 0`: just above `0` the function `f` is negative
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    obtain ⟨h1, h2⟩ := hr
+    have hk0 : 0 < G * M / (2 * R.c ^ 2) := by positivity
+    have hl0 : 0 < 1 / (1 + |Λ|) := by positivity
+    set x := min (min (r₂ / 2) (G * M / (2 * R.c ^ 2))) (1 / (1 + |Λ|)) with hxdef
+    have hx0 : 0 < x := lt_min (lt_min (by linarith) hk0) hl0
+    have hxr2 : x < r₂ :=
+      lt_of_le_of_lt (le_trans (min_le_left _ _) (min_le_left _ _)) (by linarith)
+    have hxk : x ≤ G * M / (2 * R.c ^ 2) := le_trans (min_le_left _ _) (min_le_right _ _)
+    have hxl : x ≤ 1 / (1 + |Λ|) := min_le_right _ _
+    have hf : 0 < R.fSdS G M Λ x := by
+      rw [← (hsol x ⟨by linarith, hxr2⟩).1]; exact Real.exp_pos _
+    unfold Reg.fSdS at hf
+    have hk' : x * (2 * R.c ^ 2) ≤ G * M := (le_div_iff₀ (by positivity)).1 hxk
+    have h4 : 4 ≤ 2 * G * M / (R.c ^ 2 * x) := by
+      rw [le_div_iff₀ (by positivity)]; nlinarith
+    have hl' : x * (1 + |Λ|) ≤ 1 := (le_div_iff₀ (by positivity)).1 hxl
+    have habs : 0 ≤ |Λ| := abs_nonneg Λ
+    have hx1 : x ≤ 1 := by nlinarith
+    have hax : |Λ| * x ≤ 1 := by nlinarith
+    have hneg : -|Λ| ≤ Λ := neg_abs_le Λ
+    have hΛ : -1 ≤ Λ * x ^ 2 := by nlinarith [mul_nonneg habs hx0.le]
+    nlinarith
+  have hr2 : 0 < r ^ 2 := by positivity
+  have hev : (fun x => Real.exp (2 * α x)) =ᶠ[nhds r] R.fSdS G M Λ := by
+    filter_upwards [Ioo_mem_nhds hr.1 hr.2] with x hx using (hsol x hx).1
+  have hread : R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r =
+      R.pull G M Λ r := by
+    rw [hev.deriv_eq]
+    rfl
+  have hpull : R.pull G M Λ r = G * M / r ^ 2 := R.pull_eq G M Λ r hr0
+  have hg0 : 0 < G * M / r ^ 2 := by positivity
+  rw [hread, hpull] at I1 ⊢
+  refine ⟨rfl, rfl, ?_, ?_⟩
+  · rw [R.T_Unruh _ T hg0 I1, R.bulk_counts r, (R.G_eq G hJ).1]
+    unfold Reg.n
+    field_simp
+  · rw [(R.G_eq G hJ).1]
+    unfold Reg.ac Reg.mc Reg.n
+    field_simp
+
+/-- **On the solution about the body the acceleration of Eq. (share) is the field of the mass, and
+the first equality of Eq. (newton) holds at its temperature, exactly where `b = 1`** (Sec. IV.C).
+About a body at rest the solution of Einstein's equations is Schwarzschild–de Sitter with the mass
+`M` and the constant `Λ` that its metric has (`hsol`), and `r` lies where it holds (`hr`).
+`newton_on_solution` states Newton's law and Eq. (newton) for the field of the mass read off the
+metric, `(c²/2)(e^{2α})′(r)` less `Reg.gSdS` at `M = 0`: that field is `GM/r²`.  The acceleration
+of Eq. (share) is `a = g_N/b` with `g_N = GM/r²` (`hab`, derived in `carriers_share`), the carriers
+are the fraction `b` of the sphere's `N_s(r)` strings (`hNcar`, the definition of `b`), and the
+horizon of an observer held at `a` is thermal at the temperature `T_a` of its period (`I1a`).  The
+statement has three parts.  The acceleration `a` is the field of the mass if and only if `b = 1`,
+and so if and only if the carriers are all the strings of the sphere, `N_car = N_s(r)`.  And the
+first equality of Eq. (newton) holds at the temperature of `a`, `Mc² = 2N_s(r) k_BT_a ln 2`, if and
+only if `b = 1`.  Sec. IV.C: Eq. (newton) "holds in the solution of Einstein's equations about the
+body, so where `b < 1` Eq. (share) departs from them"; "The balance of Sec. III counts one Landauer
+energy for every ring that a horizon gains, which is the case `b = 1`."  `Reg.clausius` states the
+balance's count, the Landauer energy `k_BT ln 2` for each ring that a horizon gains.  The balance
+leads to `hsol` by `jacobson_step` and `schwarzschild_deSitter`, whose proof passes through
+Einstein's equations as `einstein` does, and its count enters through `hJ`, `G` at the count's
+density at leading order (`jacobson_G`): with that `G`, two Landauer energies for each of the
+`N_s(r)` strings at the temperature `T_a` of `a` are the energy `Mc²` exactly where `b = 1`, the
+third part.  The files state the case `b = 1` in this way, through what the balance leads to; no
+declaration states a balance with a carrier fraction.  In `hab` the field `g_N` is `GM/r²` at the
+mass that the metric has, which by `newton_on_solution` is the field of the mass read off the
+metric: the statement takes Eq. (share) for the body of the solution.  `carriers_share` derives
+Eq. (share) for the mass whose energy `Mc²` the carriers hold.  `share_at_pull` states the first
+two parts for the definition `Reg.pull`, at a mass, a constant and a radius of its own, and takes
+no solution.  This statement takes neither the condition `a > 0` of `share_at_pull` nor a positive
+radius, and does not derive them.  The acceleration `a` is negative where `b < 0`, and zero at
+`b = 0` by Lean's convention for division by zero, where Eq. (share) has no value; there `I1a`
+holds only with `T_a = 0`, by the same convention, and the three equivalences hold with both sides
+false.  The range of radii may be negative, where no sphere is meant.  It needs that the field of
+the mass is not zero: with `G, M > 0` the metric of `hsol` excludes `r = 0`, and the field is
+positive; where it is zero, `a = 0` for every `b`, and the first equivalence fails at every
+`b ≠ 1`.  The third part takes of the solution only that `r ≠ 0`.  `N_s(r)` is the count without
+the mass, as in `newton_on_solution`.  The weak-field reading of the metric's field is taken as a
+definition, the expression `(c²/2)(e^{2α})′` of the statement, the reading that defines `Reg.gSdS`;
+the statement does not derive it from the motion of a body.  Sources: the solution about the body,
+`G`, and the acceleration of the share (`Derived`: `schwarzschild_deSitter`, `jacobson_G`,
+`share_acceleration`); the horizon thermal at `a` (thermodynamics); and the conditions: `r` between
+`r₁` and `r₂`, `M > 0`, the carrier fraction. -/
+theorem share_on_solution (R : Reg) (G M Λ : ℝ) (α β : ℝ → ℝ) (r₁ r₂ r Ta a b Ncar : ℝ)
+    (hsol : Derived.schwarzschild_deSitter R G M Λ α β r₁ r₂)
+    (hr : Condition.between r r₁ r₂) (hJ : Derived.jacobson_G R G) (hM : Condition.pos M)
+    (hNcar : Condition.carrier_fraction R b Ncar r)
+    (hab : Derived.share_acceleration a (G * M / r ^ 2) b)
+    (I1a : Thermo.horizon_thermal R a Ta) :
+    (a = R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r ↔ b = 1) ∧
+    (a = R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r ↔
+      Ncar = R.Ns r) ∧
+    (M * R.c ^ 2 = 2 * R.Ns r * (R.kB * Ta * R.ln2) ↔ b = 1) := by
+  reg_facts R
+  have hM0 : (0 : ℝ) < M := hM
+  have hG : 0 < G := by rw [(R.G_eq G hJ).1]; positivity
+  have hMc : M * R.c ^ 2 ≠ 0 := by positivity
+  -- Newton's law on the solution, at the temperature of an observer held at the field
+  obtain ⟨-, hg, hE0, -⟩ := newton_on_solution R G M Λ α β r₁ r₂ r
+    (R.ℏ / (R.La (R.c ^ 2 / 2 * deriv (fun x => Real.exp (2 * α x)) r - R.gSdS G 0 Λ r) * R.tc)
+      / R.kB) hsol hr hJ hM
+    (by show R.kB * _ = _; rw [mul_div_assoc']; exact mul_div_cancel_left₀ _ R.kB_pos.ne')
+  -- the radius is not zero: a sphere of no radius holds no string, and `Mc² > 0`
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    apply hMc
+    rw [hE0]
+    unfold Reg.Ns
+    simp
+  have hr2 : 0 < r ^ 2 := by positivity
+  have hg0 : 0 < G * M / r ^ 2 := by positivity
+  rw [hg]
+  have hab' : a = G * M / r ^ 2 / b := hab
+  have hNcar' : Ncar = b * R.Ns r := hNcar
+  have hNs : 0 < R.Ns r := by rw [R.bulk_counts r]; unfold Reg.n; positivity
+  have key : a = G * M / r ^ 2 ↔ b = 1 := by
+    constructor
+    · intro h
+      have hb : b ≠ 0 := by
+        rintro rfl
+        rw [div_zero] at hab'
+        rw [hab'] at h
+        exact hg0.ne h
+      rw [h] at hab'
+      have h1 : G * M / r ^ 2 * b = G * M / r ^ 2 := (eq_div_iff hb).1 hab'
+      exact mul_left_cancel₀ hg0.ne' (by rw [h1, mul_one])
+    · rintro rfl
+      rw [hab', div_one]
+  -- at the temperature of `a`, two Landauer energies for every string are `Mc²/b`
+  have hE : 2 * R.Ns r * (R.kB * Ta * R.ln2) = M * R.c ^ 2 / b := by
+    have I1a' : R.kB * Ta = R.ℏ / (R.La a * R.tc) := I1a
+    rw [I1a', R.bulk_counts r, hab']
+    unfold Reg.La Reg.tc Reg.n
+    rcases eq_or_ne b 0 with hb | hb
+    · subst hb
+      simp
+    · rw [(R.G_eq G hJ).1]
+      field_simp
+  refine ⟨key, key.trans ⟨fun h => by rw [hNcar', h, one_mul], fun h => ?_⟩, ?_⟩
+  · rw [hNcar'] at h
+    exact mul_right_cancel₀ hNs.ne' (by rw [h, one_mul])
+  · rw [hE]
+    constructor
+    · intro h
+      have hb : b ≠ 0 := by
+        rintro rfl
+        rw [div_zero] at h
+        exact hMc h
+      have h1 : M * R.c ^ 2 * b = M * R.c ^ 2 := (eq_div_iff hb).1 h
+      exact mul_left_cancel₀ hMc (by rw [h1, mul_one])
+    · rintro rfl
+      rw [div_one]
+
 /-- **The amplitude of a body's share at a string, from the count of bits** (Sec. IV.C).  The
 string is on a ring whose cells are the type `Cell`, `n` in number.  `held S` is the mass energy
 that a measurement on the manifold finds in the cells of `S`: it adds over cells (`hmass`), and
 the bit of each cell holds the same (`hcells`).  So a set of cells holds the number of its cells
 times what one cell's bit holds (`Law.mass_counts_bits`).  The strings of the sphere hold the
 body's energy, `E = 2k_BT_N ln 2` per string on average (Eq. (E)), which is positive for
-`T_N > 0`, and matter of their own, `u_o = u − Mc²/R_hor` per string on average: the matter
-`u = (1 − ln 2)ε_s` that a string holds on average less the body's part of that mean
+`T_N > 0`, and matter of their own, `u_o = u − Mc²/R` per string on average: the matter
+`u = (1 − ln 2)ε_s` that a string holds on average less the body's part of that mean, which is
+taken over the register's `R = L²/4 − L/2 + 1` largest rings, the exact count
 (`Reg.ownMatter`).  The count is made once, for the sphere, with these two means on all the bits
 of one string (`hstring`), so a set of `m` of its `n` cells holds `(m/n)(E + u_o)`
 (`Law.mass_of_cells`).  The result is stated for the two means; it does not say that each string
@@ -1452,8 +1995,10 @@ energy found in the bits of its cells, the body's mean share and the string's ow
 whole bits of the string with `h` their amplitude against that of the string's other bits, and the bits as the possible outcomes,
 alike, on the ring of one string (Postulate 1); no cell differing from another, for the mass
 energy in a cell (Postulate 2); and the conditions: `u_o > 0`, which says that the body is less than
-all the matter of the strings, and `T_N > 0`. -/
-theorem share_amplitude {Cell : Type*} [Fintype Cell] [DecidableEq Cell] [Nonempty Cell]
+all the matter of the strings, and `T_N > 0`.  The set of cells is not empty: on an empty set
+the count gives no mass energy, while `hstring` gives it the positive `E + u_o`, so the proof
+builds that instance from `hmass`, `hstring`, `hu` and `hTN`. -/
+theorem share_amplitude {Cell : Type*} [Fintype Cell] [DecidableEq Cell]
     (R : Reg) (held : Finset Cell → ℝ) (read : Cell → ℝ) (h M TN εs : ℝ)
     (hu : Condition.pos (R.ownMatter εs M)) (hTN : Condition.pos TN)
     (hmass : P1.mass_in_bits held) (hcells : P2.cells_hold_alike held)
@@ -1464,13 +2009,27 @@ theorem share_amplitude {Cell : Type*} [Fintype Cell] [DecidableEq Cell] [Nonemp
   have hTN' : 0 < TN := hTN
   have hln2 := R.ln2_pos
   have hE : 0 ≤ 2 * R.kB * TN * R.ln2 := by positivity
+  have : Nonempty Cell := by
+    by_contra hne
+    rw [not_nonempty_iff] at hne
+    have h0 : held ∅ = 0 := by
+      have := hmass ∅ ∅ (Finset.disjoint_empty_left _)
+      simp at this
+      linarith
+    have hu' : (Finset.univ : Finset Cell) = ∅ := Finset.univ_eq_empty
+    unfold P1.string_matter_in_bits at hstring
+    rw [hu', h0] at hstring
+    have : 0 < 2 * R.kB * TN * R.ln2 := by positivity
+    have : (0 : ℝ) < R.ownMatter εs M := hu
+    linarith
   exact Law.share_amplitude held read (2 * R.kB * TN * R.ln2) (R.ownMatter εs M) h hu hE hmass
     hcells hstring halike hbits
 
 /-- **The amplitude of a body's share at leading order** (Sec. IV.C, Eq. (h)): the exact
 amplitude `h` of `share_amplitude` (`hh`), on a string of `n` bits, against `√(E/u)`, the
-amplitude that the step `Approx.share_amplitude` takes.  Write `u_o = u − Mc²/R_hor` for the
-string's own matter (`Reg.ownMatter`) and `f_o = E/u_o`.  The step does two things, and the
+amplitude that the step `Approx.share_amplitude` takes.  Write `u_o = u − Mc²/R` for the
+string's own matter, with `R = L²/4 − L/2 + 1` the register's number of largest rings
+(`Reg.ownMatter`), and `f_o = E/u_o`.  The step does two things, and the
 result bounds each.  The first seven parts: what the whole bits change, at leading order in
 `1/n`.  `h²` is at most `f_o` and less than `(1 + f_o)²/n` below it.  `√f_o` is at least `h` and
 exceeds it by at most `(1 + f_o)/√n`.  Where the share is positive, `√f_o` exceeds `h` by at
@@ -1478,9 +2037,10 @@ most `(1 + f_o)²/(n√f_o)`.  Where the share is a whole number of bits, `k(E +
 two are equal.  A share below one bit, `nE < E + u_o`, fills no bit, and `h = 0`
 (`Law.share_leading_order`).  The last three parts: what the neglect of the body's part of `u`
 changes, for a body of mass `M > 0`.  The amplitude that the step takes is
-`√(E/u) = √(u_o/u) √f_o`, and it is at most `√f_o`.  The factor is `u_o/u = 1 − Mc²/(R_hor u)`,
+`√(E/u) = √(u_o/u) √f_o`, and it is at most `√f_o`.  The factor is `u_o/u = 1 − Mc²/(Ru)`,
 one less the body's fraction of all the matter inside the horizon, which is `4.0×10⁻¹²` for
-`10¹¹M_⊙` (`Numerics.body_fraction`).  On a largest ring `n = L` (`Horizon.card_ring`), so at
+`10¹¹M_⊙` (`Numerics.body_fraction`, which counts the strings as `L²/4`, a relative change of
+order `2/L` in that number).  On a largest ring `n = L` (`Horizon.card_ring`), so at
 every fraction `f_o > 0`, `h = √(E/u)` is the exact amplitude to leading order in `1/L` and in
 the body's fraction of the matter.  So much the step `Approx.share_amplitude` changes `h`, as
 `carriers_leading_order` bounds what the step `Approx.carriers_leading` changes in `b`.  The
@@ -1511,15 +2071,16 @@ theorem share_leading_order (R : Reg) (n : ℕ) (h M TN εs : ℝ) (hM : Conditi
         * Real.sqrt (2 * R.kB * TN * R.ln2 / R.ownMatter εs M) ∧
     Real.sqrt (2 * R.kB * TN * R.ln2 / R.matter εs)
       ≤ Real.sqrt (2 * R.kB * TN * R.ln2 / R.ownMatter εs M) ∧
-    R.ownMatter εs M / R.matter εs = 1 - M * R.c ^ 2 / (R.Rhor * R.matter εs) := by
+    R.ownMatter εs M / R.matter εs
+      = 1 - M * R.c ^ 2 / ((R.L ^ 2 / 4 - R.L / 2 + 1) * R.matter εs) := by
   reg_facts R
   have hM' : 0 < M := hM
   obtain ⟨huo, hE, p1, p2, p3, p4, p5, p6, p7⟩ :=
     Law.share_leading_order n (2 * R.kB * TN * R.ln2) (R.ownMatter εs M) h hh
-  -- the strings' mean matter is the own matter and the body's part
-  have hR : 0 < R.Rhor := by unfold Reg.Rhor; positivity
-  have hpart : 0 < M * R.c ^ 2 / R.Rhor := by positivity
-  have hown : R.ownMatter εs M = R.matter εs - M * R.c ^ 2 / R.Rhor := rfl
+  -- the strings' mean matter is the own matter and the body's part, over the register's rings
+  have hR : 0 < R.L ^ 2 / 4 - R.L / 2 + 1 := by nlinarith [sq_nonneg (R.L - 1)]
+  have hpart : 0 < M * R.c ^ 2 / (R.L ^ 2 / 4 - R.L / 2 + 1) := by positivity
+  have hown : R.ownMatter εs M = R.matter εs - M * R.c ^ 2 / (R.L ^ 2 / 4 - R.L / 2 + 1) := rfl
   have hu : 0 < R.matter εs := by linarith
   have hle : R.ownMatter εs M ≤ R.matter εs := by linarith
   refine ⟨p1, p2, p3, p4, p5, p6, p7, ?_, ?_, ?_⟩
@@ -1587,9 +2148,9 @@ share has the amplitude `h` against that of the string's own matter, with `0 < h
 string in equal parts, one per tick for each of the string's bits, and the parts add as
 amplitudes (`hparts`).  A largest ring has `L` cells (`Horizon.card_ring`), so each tick adds the
 amplitude `ε = h/L`: the second part.  In a free tick a string's global phase changes by the
-body's change `Δb` and by the turn `E_st_c/ℏ` of the rest of its energy, in one sense or the
-other, for every `E_s` (`hwith`), so the string parts from the body by `E_st_c/ℏ` per tick in one
-sense or the other (`slip_against_body`).  The string carries the body's information when the
+body's change `Δb` and by the turn `E_st_c/ℏ` of the rest of its energy, one way or the
+other, for every `E_s` (`hwith`), so the string parts from the body by `E_st_c/ℏ` per tick one
+way or the other (`slip_against_body`).  The string carries the body's information when the
 tick keeps its phase against the body's (`hcarry`, `Law.keepsAgainstBody`), and that holds
 exactly when the tick with the slip keeps a phase, `Law.keepsPhase (E_st_c/ℏ) ε`
 (`Law.keepsAgainstBody_either`), whatever that slip is and whichever way it turns.  For every
@@ -1607,7 +2168,7 @@ distribution of the energies with that spread gives to the carriers (`hcarry`). 
 (`Law.gibbs_measure_exists`), and it gives the carriers the fraction
 `b = (1 − e^{−L arcsin(h/L)})(1 + (e^{L arcsin(h/L)} + 1)/(e^{2πL} − 1))`
 (`Reg.carriers_rule_iff`): the first part.  The premises hold for every change `Δb` of the
-body's phase in the tick, of any size and either sense, for every phase `θ` of the body, and
+body's phase in the tick, of any size and either way, for every phase `θ` of the body, and
 whichever way each string's own turn goes, and so does the result: the fraction depends on none
 of them.  That fraction is at least `1 − e^{−h}`, Eq. (b), and
 at most `(1 − e^{−h/√(1 − (h/L)²)})(1 + 4e^{−3πL/2})` (`Law.fraction_bounds`): the sixth and
@@ -1669,7 +2230,7 @@ theorem carriers_exact (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
     field_simp
   have hε0 : 0 < ε := by rw [hε]; exact div_pos hh0 hLpos
   have hε1 : ε < 1 := by rw [hε, div_lt_one hLpos]; exact hhL
-  -- the string's change is the body's change and its slip in one sense or the other, so the
+  -- the string's change is the body's change and its slip one way or the other, so the
   -- condition against the body is the condition of the slip alone
   have hkeep : ∀ Es : ℝ, Law.keepsAgainstBody (turn Es) Δb ε θ ↔
       Law.keepsPhase (Es * R.tc / R.ℏ) ε :=
@@ -1704,20 +2265,26 @@ theorem carriers_exact (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
 /-- **The tick's action on the phase of a string of the register** (Sec. IV.C).  The turn per
 tick is `Δ = Et_c/ℏ`, Sec. II's definition of energy at the energy `E`, and the tick adds to the
 string the amplitude `ε` of the body's share.  The statement holds for every real `E`.  With
-`E = E_s` or `E = −E_s`, `Δ` is the slip of the string against the body per tick in the one sense
-or the other (`slip_against_body`), so the two parts below hold in both senses.  The statement gives the two parts for a tick with a given turn `Et_c/ℏ`;
+`E = E_s` or `E = −E_s`, `Δ` is the slip of the string against the body per tick one way
+or the other (`slip_against_body`), so the two parts below hold both ways.  The statement gives the
+two parts for a tick with a given turn `Et_c/ℏ`;
 `phase_against_body` states them for the string's phase against the body, from
 `P1.phase_with_body`.  The first part: `ε = h/L`, since the share's parts add up to its amplitude `h`
 (`hparts`) and a largest ring has `L` cells (`Horizon.card_ring`), as in `carriers_exact`.  The
 second part: where the added amplitude is smaller than the size of the sine of the turn, `ε < |sin Δ|`, the tick keeps no
 phase (`Law.keepsPhaseAt`), and for every phase `φ` the phase after the tick (`Law.tickPhase`)
-differs from `φ` by an angle whose sine has the sign of `sin Δ`, so the phase moves in the same
-sense at every tick (`Law.phase_slips`, `Law.tickPhase_spec`).  The third part, inside the
+differs from `φ` by an angle whose sine has the sign of `sin Δ`, so the phase moves the same
+way at every tick (`Law.phase_slips`, `Law.tickPhase_spec`).  The third part, inside the
 range: where `|sin Δ| < ε` and `cos Δ > 0`, the tick keeps the phase `φ₀ = arcsin(sin Δ/ε)`
 (`Law.kept_phases`), and from every phase strictly between `−π − φ₀` and `π − φ₀` the repeated
 tick converges to `φ₀` (`Law.tick_converges`); `Reg.phase_under_tick` states both parts for
 `ε = h/L`.  Neither part treats the edge of the range, `|sin Δ| = ε` with `cos Δ > 0`, where the tick keeps a phase (`Law.steady_phase_all_turns`, `Law.keepsPhase_iff_kept`) and no
-convergence is stated, or the turns within `arcsin ε` of an odd number of half turns, where `|sin Δ| ≤ ε` and `cos Δ < 0`.  At the turns within `arcsin ε` of an odd number of half turns, which are outside the range, the tick keeps no phase (`Law.keepsPhase_iff_kept`), and no statement gives the sense in which the phase moves.  Of the first sentence quoted below, the files prove that the tick keeps no phase at any turn outside the range, and that the phase moves in the same sense at every tick where `ε < |sin Δ|`.  Sec. IV.C: "Where the slip per tick is larger, the global phase slips at every
+convergence is stated, or the turns within `arcsin ε` of an odd number of half turns, where `|sin Δ|
+≤ ε` and `cos Δ < 0`.  At the turns within `arcsin ε` of an odd number of half turns, which are
+outside the range, the tick keeps no phase (`Law.keepsPhase_iff_kept`), and no statement gives the
+way in which the phase moves.  Of the first sentence quoted below, the files prove that the tick
+keeps no phase at any turn outside the range, and that the phase moves the same way at every tick
+where `ε < |sin Δ|`.  Sec. IV.C: "Where the slip per tick is larger, the global phase slips at every
 tick and the string takes no phase from the body."  "Where it is smaller, the ticks draw the
 global phase to a phase that they leave unchanged, as the Lean files also prove."  Data
 availability: "From these the files derive the rule by which a string carries that
@@ -1751,8 +2318,8 @@ theorem phase_under_tick (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
 
 /-- **The slip of a string against the body** (Sec. IV.C).  In a free tick the global phase of
 every string changes by the body's change `Δb` and by the turn `E_st_c/ℏ` of the rest of its
-energy, in one sense or the other (`hwith`).  The statement holds for every `E_s`, every `Δb` and
-either sense.  The first part: the string parts from the body by `E_st_c/ℏ` per tick in one sense
+energy, one way or the other (`hwith`).  The statement holds for every `E_s`, every `Δb` and either
+way of the turn.  The first part: the string parts from the body by `E_st_c/ℏ` per tick one way
 or the other, `turn E_s − Δb = ±E_st_c/ℏ`.  The second part: where `E_s = 0`, the string holding
 the body's energy alone, it does not part from the body.  The third part: for every phase `θ` of
 the body and every amplitude `ε`, the tick keeps the string's phase against the body's
@@ -1800,11 +2367,12 @@ theorem slip_against_body (R : Reg) (turn : ℝ → ℝ) (Δb : ℝ)
 
 /-- **The string's phase against the body under the ticks** (Sec. IV.C).  In a free tick the
 global phase of every string changes by the body's change `Δb` and by the turn `E_st_c/ℏ` of the
-rest of its energy, in one sense or the other (`hwith`), and the tick adds to the string the
+rest of its energy, one way or the other (`hwith`), and the tick adds to the string the
 amplitude `ε` of the body's share at the body's phase after the tick.  The statement holds for
-every `E_s`, every `Δb` and either sense.  The first part: `ε = h/L`, since the share's parts add
+every `E_s`, every `Δb` and either way of the turn.  The first part: `ε = h/L`, since the share's
+parts add
 up to its amplitude `h` (`hparts`) and a largest ring has `L` cells (`Horizon.card_ring`), as in
-`carriers_exact`.  For every `E_s` the slip is `turn E_s − Δb`, which is `E_st_c/ℏ` in one sense
+`carriers_exact`.  For every `E_s` the slip is `turn E_s − Δb`, which is `E_st_c/ℏ` one way
 or the other (`slip_against_body`).  The second part: the tick of the premise takes the string's
 phase against the body from `φ − θ` to `Law.tickPhase (turn E_s − Δb) ε (φ − θ)`, with a positive
 amplitude, for every phase `θ` of the body and `φ` of the string (`Law.tickPhase_against_body`).
@@ -1815,12 +2383,20 @@ before the next, at unit amplitude each time, as in `Law.tick_converges`.  The f
 where the added amplitude is smaller than the size of the sine of the slip, `ε < |sin(E_st_c/ℏ)|`, the tick keeps no phase
 against the body (`Law.keepsPhaseAt`), and for every phase `ψ` against the body the phase after
 the tick differs from `ψ` by an angle whose sine has the sign of the slip's sine, so the phase
-against the body moves in the same sense at every tick (`Law.phase_slips`,
+against the body moves the same way at every tick (`Law.phase_slips`,
 `Law.tickPhase_spec`).  The fifth part, inside the range: where `|sin(E_st_c/ℏ)| < ε` and
 `cos(E_st_c/ℏ) > 0`, the tick keeps a phase `ψ₀` against the body (`Law.kept_phases`), and from
 every phase strictly between `−π − ψ₀` and `π − ψ₀` the repeated tick converges to `ψ₀`
-(`Law.tick_converges`).  The two conditions are the same in both senses of the string's own
-turn.  Neither part treats the edge of the range, `|sin(E_st_c/ℏ)| = ε` with `cos(E_st_c/ℏ) > 0`, where the tick keeps a phase against the body (`Law.steady_phase_all_turns`, `Law.keepsPhase_iff_kept`, `Law.keepsAgainstBody_either`) and no convergence is stated, or the slips within `arcsin ε` of an odd number of half turns, where `|sin(E_st_c/ℏ)| ≤ ε` and `cos(E_st_c/ℏ) < 0`.  At the slips within `arcsin ε` of an odd number of half turns, which are outside the range, the tick keeps no phase against the body (`Law.keepsPhase_iff_kept`, `Law.keepsAgainstBody_either`), and no statement gives the sense in which the phase moves.  Of the first sentence quoted below, the files prove that the tick keeps no phase at any slip outside the range, and that the phase moves in the same sense at every tick where `ε < |sin(E_st_c/ℏ)|`.  `phase_under_tick`
+(`Law.tick_converges`).  The two conditions are the same whichever way the string's own turn
+goes.  Neither part treats the edge of the range, `|sin(E_st_c/ℏ)| = ε` with `cos(E_st_c/ℏ) > 0`,
+where the tick keeps a phase against the body (`Law.steady_phase_all_turns`,
+`Law.keepsPhase_iff_kept`, `Law.keepsAgainstBody_either`) and no convergence is stated, or the slips
+within `arcsin ε` of an odd number of half turns, where `|sin(E_st_c/ℏ)| ≤ ε` and `cos(E_st_c/ℏ) <
+0`.  At the slips within `arcsin ε` of an odd number of half turns, which are outside the range, the
+tick keeps no phase against the body (`Law.keepsPhase_iff_kept`, `Law.keepsAgainstBody_either`), and
+no statement gives the way in which the phase moves.  Of the first sentence quoted below, the files
+prove that the tick keeps no phase at any slip outside the range, and that the phase moves the same
+way at every tick where `ε < |sin(E_st_c/ℏ)|`.  `phase_under_tick`
 states the last two parts for a tick with a given turn `Et_c/ℏ`.  Sec. IV.C: "Where the slip per
 tick is larger, the global phase slips at every tick and the string takes no phase from the
 body."  "Where it is smaller, the ticks draw the global phase to a phase that they leave
@@ -1871,7 +2447,7 @@ theorem phase_against_body (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L
   have hε0 : 0 < ε := by rw [hε]; exact div_pos hh0 hLpos
   have hε1 : ε < 1 := by rw [hε, div_lt_one hLpos]; exact hhL
   refine ⟨hε, fun Es => ?_⟩
-  -- the slip is `E_st_c/ℏ` in one sense or the other, so its sine and cosine are known
+  -- the slip is `E_st_c/ℏ` one way or the other, so its sine and cosine are known
   have hslip : turn Es - Δb = Es * R.tc / R.ℏ ∨ turn Es - Δb = -(Es * R.tc / R.ℏ) := by
     rcases hwith Es with h1 | h1
     · left; rw [h1]; ring
@@ -1901,9 +2477,10 @@ theorem phase_against_body (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L
 
 /-- **The carriers' fraction at leading order** (Sec. IV.C, Eq. (b)): the exact fraction of
 `carriers_exact`, `b = (1 − e^{−L arcsin(h/L)})(1 + (e^{L arcsin(h/L)} + 1)/(e^{2πL} − 1))`
-(`hb`), is at least `1 − e^{−h}`, the fraction of Eq. (b); and where `h ≤ L/2` it exceeds
+(`hb`), where `h ≤ L/2`, is at least `1 − e^{−h}`, the fraction of Eq. (b), and exceeds
 `1 − e^{−h}` by at most the fraction `(h/L)² + 5e^{−3πL/2}` of it, and by at most
-`h((h/L)² + 5e^{−3πL/2})` (`Law.fraction_leading_order`).  Eq. (b) is the paper's step at leading
+`h((h/L)² + 5e^{−3πL/2})` (`Law.fraction_leading_order`, which takes `h ≤ L/2` for all three
+parts).  Eq. (b) is the paper's step at leading
 order (Sec. IV.C: "To leading order in `1/L` the share can therefore turn the string's global
 phase by at most `h/L` per tick."), and this result bounds its error.  The term `(h/L)²` bounds what the
 step changes in the first range's threshold, and the term `5e^{−3πL/2}` bounds the strings whose
@@ -2061,7 +2638,8 @@ carriers are the exact fraction
 `b = (1 − e^{−L arcsin(h/L)})(1 + (e^{L arcsin(h/L)} + 1)/(e^{2πL} − 1))` (`hb`,
 `carriers_exact`); and `h` is the exact amplitude of the share at a string of `L` bits (`hh`,
 `share_amplitude` on a largest ring, which has `L` cells, `Horizon.card_ring`), with
-`0 < h < L`.  Write `u_o = u − Mc²/R_hor` for the string's own matter (`Reg.ownMatter`),
+`0 < h < L`.  Write `u_o = u − Mc²/R` for the string's own matter, with `R = L²/4 − L/2 + 1`
+the register's number of largest rings (`Reg.ownMatter`),
 `f_o = E/u_o`, `f = E/u = g_N/a₀` (`hf`, Eq. (f)) and `a_law = g_N/(1 − e^{−√f})`, the
 acceleration of Eq. (law).  The amplitude `h` is that of the whole bits that the share fills
 against that of the rest of the string's bits, so `f_o − δ < h² ≤ f_o` with
@@ -2127,10 +2705,10 @@ theorem law_whole_bits (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
   obtain ⟨huo, hE, hhi, hlo, -⟩ :=
     Law.share_leading_order L (2 * R.kB * TN * R.ln2) (R.ownMatter εs M) h hh
   rw [← hRL'] at hlo
-  -- the strings' mean matter is the own matter and the body's part
-  have hR : 0 < R.Rhor := by unfold Reg.Rhor; positivity
-  have hpart : 0 < M * R.c ^ 2 / R.Rhor := by positivity
-  have hown : R.ownMatter εs M = R.matter εs - M * R.c ^ 2 / R.Rhor := rfl
+  -- the strings' mean matter is the own matter and the body's part, over the register's rings
+  have hR : 0 < R.L ^ 2 / 4 - R.L / 2 + 1 := by nlinarith [sq_nonneg (R.L - 1)]
+  have hpart : 0 < M * R.c ^ 2 / (R.L ^ 2 / 4 - R.L / 2 + 1) := by positivity
+  have hown : R.ownMatter εs M = R.matter εs - M * R.c ^ 2 / (R.L ^ 2 / 4 - R.L / 2 + 1) := rfl
   have hu : 0 < R.matter εs := by linarith
   have hle : R.ownMatter εs M ≤ R.matter εs := by linarith
   -- the share is positive, since the amplitude is
@@ -2169,8 +2747,10 @@ theorem law_whole_bits (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
 
 /-- **Near the body** (Sec. IV.C): with `h = √(g_N/a₀)`, the acceleration of the law, Eq. (law)
 (`hlaw`), exceeds Newton's by `g_N e^{−h}/(1 − e^{−h})`, more than `g_N e^{−h}`, and
-`a − g_N(1 + e^{−h}) = g_N e^{−2h}/(1 − e^{−h})`: Newton's law returns exponentially.  Sources: the
-law (`Derived`, `galactic_law`); the condition `g_N > 0`. -/
+`a − g_N(1 + e^{−h}) = g_N e^{−2h}/(1 − e^{−h})`: Newton's law returns exponentially.  The share
+itself, `b = 1 − e^{−h}` with `1 − b < 1/h`, is `carriers_near`, and that the fraction is smaller
+where `g_N` is larger is `departure_falls` and, about a body, inside an orbit, `departure_inward`.
+Sources: the law (`Derived`, `galactic_law`); the condition `g_N > 0`. -/
 theorem near_limit (R : Reg) (a gN : ℝ) (hgN : Condition.pos gN)
     (hlaw : Derived.galactic_law R a gN) :
     a - gN = gN * (Real.exp (-Real.sqrt (gN / R.a0)) / (1 - Real.exp (-Real.sqrt (gN / R.a0)))) ∧
@@ -2182,8 +2762,105 @@ theorem near_limit (R : Reg) (a gN : ℝ) (hgN : Condition.pos gN)
   rw [hlaw']
   exact Law.near_limit gN _ hgN hh
 
+/-- **Near the body nearly every string carries the body's information** (Sec. IV.C: "Near the body
+nearly every string carries the body's information, `b → 1` (below), and Eq. (share) tends to
+Newton's law").  With `h = √(g_N/a₀)`, the first part: where the acceleration is `g_N/b`
+(`share_acceleration`) and the law, Eq. (law) (`galactic_law`), holds at `g_N > 0`, the share is
+`b = 1 − e^{−h}`.  The second part: `0 < 1 − b < √(a₀/g_N) = 1/h`, so nearly every string carries
+the body's information where `g_N ≫ a₀`.  The excess of the acceleration over Newton's law, which
+falls off exponentially, is `near_limit`.  Sources: `a = g_N/b` and the law (`Derived`); the
+condition `g_N > 0`. -/
+theorem carriers_near (R : Reg) (a gN b : ℝ) (hgN : Condition.pos gN)
+    (hab : Derived.share_acceleration a gN b) (hlaw : Derived.galactic_law R a gN) :
+    b = 1 - Real.exp (-Real.sqrt (gN / R.a0)) ∧ 0 < 1 - b ∧ 1 - b < Real.sqrt (R.a0 / gN) := by
+  have hgN' : (0 : ℝ) < gN := hgN
+  have hh : 0 < Real.sqrt (gN / R.a0) := Real.sqrt_pos.2 (div_pos hgN' R.a0_pos)
+  have hx : Real.exp (-Real.sqrt (gN / R.a0)) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have hab' : a = gN / b := hab
+  have hlaw' : a = gN / (1 - Real.exp (-Real.sqrt (gN / R.a0))) := hlaw
+  have hbeq : b = 1 - Real.exp (-Real.sqrt (gN / R.a0)) := by
+    have hb : b ≠ 0 := by
+      rintro rfl
+      rw [div_zero] at hab'
+      rw [hab'] at hlaw'
+      have : 0 < gN / (1 - Real.exp (-Real.sqrt (gN / R.a0))) := div_pos hgN' (by linarith)
+      linarith
+    have e : gN / b = gN / (1 - Real.exp (-Real.sqrt (gN / R.a0))) := by rw [← hab', hlaw']
+    have h1 : 1 - Real.exp (-Real.sqrt (gN / R.a0)) ≠ 0 := by linarith
+    rw [div_eq_div_iff hb h1] at e
+    exact (mul_left_cancel₀ hgN'.ne' (by linarith : gN * b = gN * _))
+  refine ⟨hbeq, ?_, ?_⟩
+  · rw [hbeq]; simp [Real.exp_pos]
+  · -- `1 + h ≤ e^h`, so `e^{−h} < 1/h`
+    rw [hbeq, sub_sub_cancel]
+    have hinv : Real.sqrt (R.a0 / gN) = 1 / Real.sqrt (gN / R.a0) := by
+      rw [one_div, ← Real.sqrt_inv, inv_div]
+    have h1 := Real.add_one_le_exp (Real.sqrt (gN / R.a0))
+    have hp := Real.exp_pos (Real.sqrt (gN / R.a0))
+    have : Real.exp (-Real.sqrt (gN / R.a0)) = 1 / Real.exp (Real.sqrt (gN / R.a0)) := by
+      rw [Real.exp_neg, one_div]
+    rw [this, hinv, div_lt_div_iff₀ hp hh]
+    linarith
+
+/-- **The departure from Newton's law is smaller where the field is larger** (Sec. IV.B: "departs
+from Newton's by the fraction `e^{−h}/(1 − e^{−h})` with `h = √(g_N/a₀)`: `3×10⁻¹⁰²` at Neptune's
+orbit, where `h = 234`, and less inside it").  At two Newtonian accelerations `0 < g₂ < g₁`, with
+the law, Eq. (law) (`galactic_law`), at each, the fraction `(a − g_N)/g_N` by which the acceleration
+exceeds Newton's is smaller at `g₁` than at `g₂`.  The fraction itself is `near_limit`; the
+statement does not give the figure `3×10⁻¹⁰²`.  Sources: the law at the two accelerations
+(`Derived`); the condition `g₂` between `0` and `g₁`. -/
+theorem departure_falls (R : Reg) (a₁ a₂ g₁ g₂ : ℝ) (hg : Condition.between g₂ 0 g₁)
+    (hlaw₁ : Derived.galactic_law R a₁ g₁) (hlaw₂ : Derived.galactic_law R a₂ g₂) :
+    (a₁ - g₁) / g₁ < (a₂ - g₂) / g₂ := by
+  obtain ⟨hg₂, hg₁₂⟩ := hg
+  have ha0 := R.a0_pos
+  have hg₁ : 0 < g₁ := lt_trans hg₂ hg₁₂
+  -- the fraction is `x/(1 − x)` with `x = e^{−h}` in `(0, 1)`
+  have frac : ∀ a g : ℝ, 0 < g → Derived.galactic_law R a g →
+      (a - g) / g = Real.exp (-Real.sqrt (g / R.a0)) / (1 - Real.exp (-Real.sqrt (g / R.a0))) := by
+    intro a g hg hl
+    have hl' : a = g / (1 - Real.exp (-Real.sqrt (g / R.a0))) := hl
+    have hh : 0 < Real.sqrt (g / R.a0) := Real.sqrt_pos.2 (div_pos hg ha0)
+    have hx : Real.exp (-Real.sqrt (g / R.a0)) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+    have h1 : 1 - Real.exp (-Real.sqrt (g / R.a0)) ≠ 0 := by linarith
+    rw [hl']
+    field_simp
+    ring
+  rw [frac a₁ g₁ hg₁ hlaw₁, frac a₂ g₂ hg₂ hlaw₂]
+  have hs : Real.sqrt (g₂ / R.a0) < Real.sqrt (g₁ / R.a0) :=
+    Real.sqrt_lt_sqrt (div_pos hg₂ ha0).le (div_lt_div_of_pos_right hg₁₂ ha0)
+  have hh₂ : 0 < Real.sqrt (g₂ / R.a0) := Real.sqrt_pos.2 (div_pos hg₂ ha0)
+  have hx12 : Real.exp (-Real.sqrt (g₁ / R.a0)) < Real.exp (-Real.sqrt (g₂ / R.a0)) :=
+    Real.exp_lt_exp.2 (by linarith)
+  have hx2 : Real.exp (-Real.sqrt (g₂ / R.a0)) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have hx1 := Real.exp_pos (-Real.sqrt (g₁ / R.a0))
+  rw [div_lt_div_iff₀ (by linarith) (by linarith)]
+  nlinarith
+
+/-- **The departure from Newton's law about a body is smaller inside an orbit** (Sec. IV.B: "departs
+from Newton's by the fraction `e^{−h}/(1 − e^{−h})` with `h = √(g_N/a₀)`: `3×10⁻¹⁰²` at Neptune's
+orbit, where `h = 234`, and less inside it").  With Newton's field `g_N = GM/r²` at two radii
+`0 < r₁ < r₂` and the law, Eq. (law) (`galactic_law`), at each, the fraction `(a − g_N)/g_N` is
+smaller at the smaller radius `r₁` (`departure_falls`).  The statement does not give the figure
+`3×10⁻¹⁰²`.  Sources: the law at the two radii (`Derived`); the conditions: `G, M > 0` and `r₁`
+between `0` and `r₂`. -/
+theorem departure_inward (R : Reg) (G M r₁ r₂ a₁ a₂ : ℝ) (hG : Condition.pos G)
+    (hM : Condition.pos M) (hr : Condition.between r₁ 0 r₂)
+    (hlaw₁ : Derived.galactic_law R a₁ (G * M / r₁ ^ 2))
+    (hlaw₂ : Derived.galactic_law R a₂ (G * M / r₂ ^ 2)) :
+    (a₁ - G * M / r₁ ^ 2) / (G * M / r₁ ^ 2) < (a₂ - G * M / r₂ ^ 2) / (G * M / r₂ ^ 2) := by
+  obtain ⟨hr₁, hr₁₂⟩ := hr
+  have hG' : (0 : ℝ) < G := hG
+  have hM' : (0 : ℝ) < M := hM
+  have hr₂ : 0 < r₂ := lt_trans hr₁ hr₁₂
+  refine departure_falls R a₁ a₂ _ _ ⟨by positivity, ?_⟩ hlaw₁ hlaw₂
+  exact div_lt_div_of_pos_left (by positivity) (by positivity)
+    (pow_lt_pow_left₀ hr₁₂ hr₁.le two_ne_zero)
+
 /-- **Far from the body, Eq. (deep)** (Sec. IV.C): where `h = √(g_N/a₀) ≤ 1/2`, the acceleration of
-the law, Eq. (law) (`hlaw`), lies within `a₀h³` of `√(a₀g_N) + g_N/2`.  Sources: the law
+the law, Eq. (law) (`hlaw`), lies within `a₀h³` of `√(a₀g_N) + g_N/2`.  At the zero-gravity
+radius and beyond it, `h ≤ 1/2` at that radius gives the case (`pull_at_balance`,
+`pull_beyond_balance`).  Sources: the law
 (`Derived`, `galactic_law`); the conditions `g_N > 0` and `h ≤ 1/2`. -/
 theorem deep_limit (R : Reg) (a gN : ℝ) (hgN : Condition.pos gN)
     (hh2 : Condition.at_most_half (Real.sqrt (gN / R.a0)))
@@ -2218,18 +2895,139 @@ theorem tully_fisher (a0 G M r : ℝ) (v : ℝ → ℝ) (ha0 : Condition.pos a0)
     v r ^ 4 = a0 * G * M :=
   Law.tully_fisher a0 G M r (v r) ha0 hG hM hr (hv r hr)
 
+/-- **The Tully–Fisher value bounds the speeds of the law at every radius** (Sec. VI: "In the deep
+regime rotation curves are flat, with `v⁴ = a₀GM_baryon`, Eq. (btfr)"; Sec. IV.C).  At a radius
+`r > 0` about a mass `M`, the field `a(r)` is that of Eq. (law) at `g_N = GM/r²` (`hlaw`,
+`Derived.galactic_law`), and the speed on the circular orbit of radius `r` obeys `v² = a(r)r`
+(`hv`, `circular_speeds`).  Then `v(r)⁴ = a₀GM (h/(1 − e^{−h}))²` with `h = √(GM/r²/a₀)`, and
+`h/(1 + h) < 1 − e^{−h} < h` gives `a₀GM < v(r)⁴ < a₀GM(1 + h)²`: `v(r)⁴` exceeds `a₀GM` at every
+radius, by a relative amount less than `(1 + h)² − 1`, which vanishes far from the body
+(`tully_fisher_limit`).  The bound is not that of `deep_limit`, which holds where `h ≤ 1/2`; it
+holds at every radius.  The statement does not state that the law holds about a galaxy, whose mass
+is not a point.  Sources: the law and the speeds on circular orbits (`Derived`); the conditions
+`G > 0`, `M > 0`, `r > 0`. -/
+theorem tully_fisher_bound (R : Reg) (G M r : ℝ) (a v : ℝ → ℝ) (hG : Condition.pos G)
+    (hM : Condition.pos M) (hr : Condition.pos r) (hv : Derived.circular_speeds a v)
+    (hlaw : Derived.galactic_law R (a r) (G * M / r ^ 2)) :
+    R.a0 * G * M < v r ^ 4 ∧
+      v r ^ 4 < R.a0 * G * M * (1 + Real.sqrt (G * M / r ^ 2 / R.a0)) ^ 2 := by
+  have hG' : (0 : ℝ) < G := hG
+  have hM' : (0 : ℝ) < M := hM
+  have hr' : (0 : ℝ) < r := hr
+  have ha0 := R.a0_pos
+  have hx : 0 < G * M / r ^ 2 / R.a0 := by positivity
+  obtain ⟨h, hh⟩ : ∃ h, Real.sqrt (G * M / r ^ 2 / R.a0) = h := ⟨_, rfl⟩
+  have hh0 : 0 < h := hh ▸ Real.sqrt_pos.2 hx
+  have hh2 : h ^ 2 = G * M / r ^ 2 / R.a0 := hh ▸ Real.sq_sqrt hx.le
+  have hvr := hv r hr'
+  have hl : a r = G * M / r ^ 2 / (1 - Real.exp (-Real.sqrt (G * M / r ^ 2 / R.a0))) := hlaw
+  rw [hl, hh] at hvr
+  have hd0 : 0 < 1 - Real.exp (-h) := by
+    have := Real.exp_lt_exp.2 (neg_lt_zero.2 hh0)
+    rw [Real.exp_zero] at this
+    linarith
+  have hlt : 1 - Real.exp (-h) < h := by
+    have := Real.add_one_lt_exp (neg_ne_zero.2 hh0.ne')
+    linarith
+  have hgt : h < (1 - Real.exp (-h)) * (1 + h) := by
+    have h1 := Real.add_one_lt_exp hh0.ne'
+    have h2 : Real.exp (-h) * Real.exp h = 1 := by
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    have h3 : 0 < Real.exp (-h) := Real.exp_pos _
+    nlinarith
+  have e3 : G * M = R.a0 * (h ^ 2 * r ^ 2) := by
+    rw [hh2]; field_simp
+  have key : v r ^ 4 = R.a0 * G * M * (h / (1 - Real.exp (-h))) ^ 2 := by
+    rw [show v r ^ 4 = (v r ^ 2) ^ 2 by ring, hvr, show R.a0 * G * M = R.a0 * (G * M) by ring,
+      e3]
+    field_simp
+  obtain ⟨q, hq⟩ : ∃ q, h / (1 - Real.exp (-h)) = q := ⟨_, rfl⟩
+  rw [hq] at key
+  have hq1 : 1 < q := by rw [← hq, one_lt_div hd0]; exact hlt
+  have hq2 : q < 1 + h := by rw [← hq, div_lt_iff₀ hd0]; linarith
+  have ha : 0 < R.a0 * G * M := by positivity
+  rw [key, hh]
+  constructor
+  · have : 1 < q ^ 2 := by nlinarith
+    nlinarith
+  · have : q ^ 2 < (1 + h) ^ 2 := by nlinarith
+    exact mul_lt_mul_of_pos_left this ha
+
+/-- **The rotation curve of the law flattens to the Tully–Fisher value** (Sec. VI: "In the deep
+regime rotation curves are flat, with `v⁴ = a₀GM_baryon`, Eq. (btfr)"; Sec. IV.C).  The field
+about a mass `M` is written in `hv` as `GM/s² / (1 − e^{−√(GM/s²/a₀)})` at the radius `s`: the
+right side of `Derived.galactic_law` at `g_N = GM/s²`, as a function of the radius.  The premise
+ledger therefore does not list the law for this result; `tully_fisher_bound` takes the law by
+name and gives the bound at every radius from which the limit follows.  For the speeds on
+circular orbits in that field (`hv`, `circular_speeds`), `v(r)⁴` tends to `a₀GM` as `r` grows
+without bound, so the rotation curve of the law flattens to the baryonic Tully–Fisher value.
+`tully_fisher` states `v⁴ = a₀GM` for the speeds in the deep field `√(a₀g_N)` itself; this
+statement takes the field of the law.  Sources: the speeds on circular orbits (`Derived`), in
+the field of Eq. (law) with `g_N = GM/r²`; the conditions `G > 0`, `M > 0`. -/
+theorem tully_fisher_limit (R : Reg) (G M : ℝ) (v : ℝ → ℝ) (hG : Condition.pos G)
+    (hM : Condition.pos M)
+    (hv : Derived.circular_speeds
+      (fun s => G * M / s ^ 2 / (1 - Real.exp (-Real.sqrt (G * M / s ^ 2 / R.a0)))) v) :
+    Tendsto (fun r => v r ^ 4) atTop (𝓝 (R.a0 * G * M)) := by
+  have hb : ∀ r, 0 < r → R.a0 * G * M < v r ^ 4 ∧
+      v r ^ 4 < R.a0 * G * M * (1 + Real.sqrt (G * M / r ^ 2 / R.a0)) ^ 2 := fun r hr =>
+    tully_fisher_bound R G M r _ v hG hM hr hv rfl
+  have h0 : Tendsto (fun r : ℝ => G * M / r ^ 2 / R.a0) atTop (𝓝 0) := by
+    have := ((tendsto_const_nhds (x := G * M)).div_atTop
+      (tendsto_pow_atTop (two_ne_zero : (2 : ℕ) ≠ 0))).div_const R.a0
+    rwa [zero_div] at this
+  have h1 : Tendsto (fun r : ℝ => Real.sqrt (G * M / r ^ 2 / R.a0)) atTop (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).comp h0
+    rwa [Real.sqrt_zero] at this
+  have hup : Tendsto (fun r => R.a0 * G * M * (1 + Real.sqrt (G * M / r ^ 2 / R.a0)) ^ 2) atTop
+      (𝓝 (R.a0 * G * M)) := by
+    have := ((h1.const_add 1).pow 2).const_mul (R.a0 * G * M)
+    simpa using this
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup
+    (eventually_gt_atTop 0 |>.mono fun r hr => (hb r hr).1.le)
+    (eventually_gt_atTop 0 |>.mono fun r hr => (hb r hr).2.le)
+
 /-- **A classical share would make rotation speeds rise** (Sec. IV.C): were the carriers the
 fraction `f/(1 + f)` of the body's bits, with `f = g_N/a₀` (`Condition.classical_share`, the
-rejected alternative), the acceleration `g_N/b` would be `g_N + a₀`, which tends to `a₀` far
-from the body, and `v² = (g_N + a₀)r` on circular orbits.  Sources: the speeds on circular
-orbits and `a = g_N/b` (`Derived`); the conditions: `a₀ > 0`, `g_N > 0`, `r > 0` and the
-alternative's premise. -/
-theorem classical_share (a0 gN a b r : ℝ) (v : ℝ → ℝ) (ha0 : Condition.pos a0)
-    (hgN : Condition.pos gN)
-    (hb : Condition.classical_share b gN a0) (hab : Derived.share_acceleration a gN b)
-    (hv : Derived.circular_speeds (fun _ => a) v) (hr : Condition.pos r) :
-    a = gN + a0 ∧ v r ^ 2 = (gN + a0) * r :=
-  Law.classical_limit a0 gN a b r (v r) ha0 hgN hb hab (hv r hr)
+rejected alternative), the acceleration `g_N/b` would be `g_N + a₀`, and `v² = (g_N + a₀)r` on
+circular orbits.  The acceleration `a` is a function of the radius, and the speeds on circular
+orbits are those in the field `a` (`circular_speeds`); the statement speaks of the radius `r`.  The
+limit far from the body is `classical_share_far`.  Sources: the speeds on circular orbits and
+`a = g_N/b` (`Derived`); the conditions: `a₀ > 0`, `g_N > 0`, `r > 0` and the alternative's
+premise. -/
+theorem classical_share (a0 gN b r : ℝ) (a v : ℝ → ℝ) (ha0 : Condition.pos a0)
+    (hgN : Condition.pos gN) (hb : Condition.classical_share b gN a0)
+    (hab : Derived.share_acceleration (a r) gN b) (hv : Derived.circular_speeds a v)
+    (hr : Condition.pos r) :
+    a r = gN + a0 ∧ v r ^ 2 = (gN + a0) * r :=
+  Law.classical_limit a0 gN (a r) b r (v r) ha0 hgN hb hab (hv r hr)
+
+/-- **A classical share would make rotation speeds rise as `√r`** (Sec. IV.C, "A classical share":
+"Then `b` would be that fraction and `a = g_N + a₀`, which tends to the constant `a₀` far from the
+body, so rotation speeds would rise as `√r`").  `classical_share` gives the field `g_N + a₀` at each
+radius from the rejected alternative's premise.  This result takes the speeds on circular orbits in
+that field with `g_N = GM/r²` (`hv`, as `tully_fisher` takes them in the deep field).  By `hv` the
+quantity `v(r)²/r` is the acceleration `GM/r² + a₀` on the orbit of radius `r`, so the first part,
+that `v(r)²/r` tends to `a₀`, says that the acceleration tends to `a₀` far from the body, so that,
+where `a₀ > 0`, the speeds rise as `√(a₀r)`; it uses `hv` alone.  The second part is the lower bound
+`v(r)² > a₀r` at every radius `r > 0`; it uses `hv`, `G > 0` and `M > 0`.  The statement does not
+say that the share is classical.  Sources: the speeds on circular orbits (`Derived`); the conditions
+`G > 0`, `M > 0`. -/
+theorem classical_share_far (a0 G M : ℝ) (v : ℝ → ℝ) (hG : Condition.pos G)
+    (hM : Condition.pos M) (hv : Derived.circular_speeds (fun s => G * M / s ^ 2 + a0) v) :
+    Tendsto (fun r => v r ^ 2 / r) atTop (𝓝 a0) ∧ ∀ r, 0 < r → a0 * r < v r ^ 2 := by
+  have hG' : (0 : ℝ) < G := hG
+  have hM' : (0 : ℝ) < M := hM
+  have h0 : Tendsto (fun r : ℝ => G * M / r ^ 2 + a0) atTop (𝓝 (0 + a0)) :=
+    (tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)).add tendsto_const_nhds
+  rw [zero_add] at h0
+  refine ⟨h0.congr' ((eventually_gt_atTop 0).mono fun r hr => ?_), fun r hr => ?_⟩
+  · show _ = v r ^ 2 / r
+    rw [hv r hr]
+    field_simp
+  · rw [hv r hr]
+    have : 0 < G * M / r ^ 2 * r := by positivity
+    nlinarith
 
 /-- **The scale goes as the square of the threshold's mean** (Sec. IV.C): with the strings'
 energies spread at `μ` times the horizon's thermal energy (`Condition.threshold_mean`), so that the
@@ -2298,7 +3096,8 @@ theorem push (R : Reg) (G M Λ r : ℝ) (hr : Condition.pos r) (hJ : Derived.jac
 
 /-- **The zero-gravity radius** (Sec. IV.D): where the field vanishes, `r_z³ = GMR_Λ²/c²`, pull and
 push each `c²r_z/R_Λ²`, which is below the scale `a₀` exactly when `r_z < (1 − ln 2)R_Λ/(2 ln 2)`,
-so that the pull that meets the push is in the deep regime.  The last part compares the push with
+so that the pull that meets the push is in the deep regime (`pull_at_balance`,
+`pull_beyond_balance`).  The last part compares the push with
 the definition of `a₀` and takes no premise.  Sources: the constant `Λ = 3/R_Λ²` (`Derived`); the
 conditions: `r_z > 0` and the field zero there. -/
 theorem zero_gravity (R : Reg) (G M Λ rz : ℝ) (hrz : Condition.pos rz)
@@ -2306,6 +3105,145 @@ theorem zero_gravity (R : Reg) (G M Λ rz : ℝ) (hrz : Condition.pos rz)
     rz ^ 3 = G * M * R.RL ^ 2 / R.c ^ 2 ∧ G * M / rz ^ 2 = R.c ^ 2 * rz / R.RL ^ 2 ∧
     (R.c ^ 2 * rz / R.RL ^ 2 < R.a0 ↔ rz < (1 - R.ln2) * R.RL / (2 * R.ln2)) :=
   R.zero_gravity G M Λ rz hrz hdS hz
+
+/-- **The limit up to which the solution with a mass has a horizon, as a fraction of `R_Λ`** (Sec.
+IV.D: "Even counted as one, it would lie beyond the limit up to which the solution has a horizon at
+all (Appendix A)").  With the constant of the solution without a mass, `Λ = 3/R_Λ²`
+(`deSitter_horizon`), the solution with a mass `M` has a horizon, a radius `r > 0` at which
+`f(r) = 1 − 2GM/c²r − Λr²/3` vanishes, if and only if `GM/c²R_Λ ≤ 1/3√3` (`Reg.horizon_limit` where
+`GM > 0`; where `GM ≤ 0` both sides hold).  `Λ > 0` comes from `deSitter_horizon`, with `R_Λ > 0` a
+property of every register.  The figure `GM/c²R_Λ = 0.23 > 1/3√3` for the matter of the universe is
+`Numerics.cosmic_mass_beyond_nariai`; the statement does not compute it, and
+`Numerics.cosmic_mass_no_horizon` joins that figure with `Reg.horizon_limit`.  Sources: the constant
+of the solution (`Derived`). -/
+theorem horizon_limit_ratio (R : Reg) (G M Λ : ℝ) (hdS : Derived.deSitter_horizon R G Λ) :
+    (∃ r, 0 < r ∧ R.fSdS G M Λ r = 0) ↔
+      G * M / (R.c ^ 2 * R.RL) ≤ 1 / (3 * Real.sqrt 3) := by
+  reg_facts R
+  have hRL := R.RL_pos
+  have hΛ : Λ = 3 / R.RL ^ 2 := (R.deSitter G Λ).1 hdS
+  have h3 : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+  have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hf : ∀ r, R.fSdS G M Λ r = R.fSdS (G * M) 1 Λ r := by
+    intro r; unfold Reg.fSdS; ring
+  rcases le_or_gt (G * M) 0 with hm | hm
+  · -- `GM ≤ 0`: the right side holds, and `f` changes sign on `[R_Λ, 2R_Λ + |GM|/c²]`
+    have hr : G * M / (R.c ^ 2 * R.RL) ≤ 1 / (3 * Real.sqrt 3) :=
+      le_trans (div_nonpos_of_nonpos_of_nonneg hm (by positivity)) (by positivity)
+    refine ⟨fun _ => hr, fun _ => ?_⟩
+    set m := G * M / R.c ^ 2 with hmdef
+    have hm0 : m ≤ 0 := div_nonpos_of_nonpos_of_nonneg hm (by positivity)
+    set r₁ := 2 * R.RL - m with hr₁
+    have hR1 : R.RL ≤ r₁ := by rw [hr₁]; linarith
+    have hfx : ∀ r, 0 < r → R.fSdS G M Λ r = 1 - 2 * m / r - r ^ 2 / R.RL ^ 2 := by
+      intro r hr0
+      unfold Reg.fSdS
+      rw [hΛ, hmdef]
+      field_simp
+    have hcont : ContinuousOn (R.fSdS G M Λ) (Set.Icc R.RL r₁) := fun x hx =>
+      (R.hasDerivAt_fSdS G M Λ x (by linarith [hx.1])).continuousAt.continuousWithinAt
+    have hfa : 0 ≤ R.fSdS G M Λ R.RL := by
+      rw [hfx _ hRL]
+      have e : R.RL ^ 2 / R.RL ^ 2 = 1 := div_self (by positivity)
+      rw [e]
+      have : 2 * m / R.RL ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hRL.le
+      linarith
+    have hr₁0 : 0 < r₁ := by linarith
+    have hfb : R.fSdS G M Λ r₁ ≤ 0 := by
+      rw [hfx _ hr₁0]
+      have h4 : 4 ≤ r₁ ^ 2 / R.RL ^ 2 := by
+        rw [le_div_iff₀ (by positivity)]
+        nlinarith
+      have h2 : -2 * m / r₁ ≤ 2 := by
+        rw [div_le_iff₀ hr₁0]
+        nlinarith
+      have : 2 * m / r₁ = -(-2 * m / r₁) := by ring
+      linarith
+    obtain ⟨r, hrI, hr0⟩ := intermediate_value_Icc' hR1 hcont ⟨hfb, hfa⟩
+    exact ⟨r, by linarith [hrI.1], hr0⟩
+  · -- `GM > 0`: `Reg.horizon_limit`, with `9Λ(GM/c²)² = 27(GM/c²R_Λ)²`
+    have hΛ0 : 0 < Λ := by rw [hΛ]; positivity
+    have key := R.horizon_limit (G * M) 1 Λ hm one_pos hΛ0
+    simp only [← hf, mul_one] at key
+    rw [key]
+    have hx : 0 ≤ G * M / (R.c ^ 2 * R.RL) := by positivity
+    have e : 9 * Λ * (G * M / R.c ^ 2) ^ 2 = 27 * (G * M / (R.c ^ 2 * R.RL)) ^ 2 := by
+      rw [hΛ]; field_simp; ring
+    have e2 : (1 / (3 * Real.sqrt 3)) ^ 2 = 1 / 27 := by
+      rw [div_pow, mul_pow, hs3]; norm_num
+    rw [e, ← sq_le_sq₀ hx (by positivity), e2]
+    constructor <;> intro h <;> linarith
+
+/-- **At the zero-gravity radius the pull is that of Eq. (deep)** (Sec. IV.D: "That acceleration
+is below `a₀` whenever `r_z < (1 − ln 2)R_Λ/2 ln 2 = 0.22R_Λ`, and far below it for any galaxy,
+group, or cluster, so the pull that meets the push is that of Eq. (deep)").  It takes the
+hypotheses of `zero_gravity`, `h = √((c²r_z/R_Λ²)/a₀) ≤ 1/2` at `r_z` (`hh`), where
+`Numerics.zero_gravity_deep` certifies `c²r_z/R_Λ² < a₀/40` for every mass up to `10¹⁶ M☉`, and
+the law, Eq. (law), at `r_z` (`hlaw`).  With `g_N = GM/r_z²`, Newton's pull equals the push
+`c²r_z/R_Λ²` there (`zero_gravity`).  The first part: `h = √(g_N/a₀) ≤ 1/2` at `r_z`.  It is
+`hh` carried to `g_N` by the balance of `zero_gravity`.  The second part: the acceleration `a`
+of the law lies within `a₀h³` of `√(a₀g_N) + g_N/2`, Eq. (deep).  It is `deep_limit` at this
+`g_N`, which takes `h ≤ 1/2` from the first part.  Beyond `r_z` the same holds
+(`pull_beyond_balance`).  The statement does not say that `h ≤ 1/2` holds for a given body, which is
+`Numerics.zero_gravity_deep`, nor where the pull of Eq. (law) meets the push, which `pull_and_push`
+places beyond `r_z`.  Sources: the constant `Λ = 3/R_Λ²` and the law at `r_z` (`Derived`); the
+conditions: `r_z > 0`, the field zero there, `h ≤ 1/2` there. -/
+theorem pull_at_balance (R : Reg) (G M Λ rz a : ℝ) (hrz : Condition.pos rz)
+    (hdS : Derived.deSitter_horizon R G Λ) (hz : Condition.zero_field R G M Λ rz)
+    (hh : Condition.at_most_half (Real.sqrt (R.c ^ 2 * rz / R.RL ^ 2 / R.a0)))
+    (hlaw : Derived.galactic_law R a (G * M / rz ^ 2)) :
+    Real.sqrt (G * M / rz ^ 2 / R.a0) ≤ 1 / 2 ∧
+    Real.sqrt (R.a0 * (G * M / rz ^ 2)) + G * M / rz ^ 2 / 2
+        - R.a0 * Real.sqrt (G * M / rz ^ 2 / R.a0) ^ 3 ≤ a ∧
+    a ≤ Real.sqrt (R.a0 * (G * M / rz ^ 2)) + G * M / rz ^ 2 / 2
+        + R.a0 * Real.sqrt (G * M / rz ^ 2 / R.a0) ^ 3 := by
+  reg_facts R
+  have hrz' : (0 : ℝ) < rz := hrz
+  have hRL := R.RL_pos
+  obtain ⟨-, hbal, -⟩ := zero_gravity R G M Λ rz hrz hdS hz
+  have hgz : 0 < G * M / rz ^ 2 := by rw [hbal]; positivity
+  have hh' : Real.sqrt (G * M / rz ^ 2 / R.a0) ≤ 1 / 2 := by rw [hbal]; exact hh
+  exact ⟨hh', deep_limit R a _ hgz hh' hlaw⟩
+
+/-- **Beyond the zero-gravity radius the pull is that of Eq. (deep)** (Sec. IV.D: "That
+acceleration is below `a₀` whenever `r_z < (1 − ln 2)R_Λ/2 ln 2 = 0.22R_Λ`, and far below it for
+any galaxy, group, or cluster, so the pull that meets the push is that of Eq. (deep)").  It takes
+the hypotheses of `zero_gravity` at `r_z`, `h ≤ 1/2` at `r_z` (`hh`), as `pull_at_balance` takes
+them, a radius `r > r_z` (`hr`, which gives `r_z > 0`), and the law, Eq. (law), at `r` (`hlaw`).
+Newton's pull `g_N = GM/r²` at `r` is below the pull at `r_z`, which equals the push there
+(`zero_gravity`).  The first part: `h = √(g_N/a₀) ≤ 1/2` at `r`.  It is `hh` carried to
+`g_N = GM/r²`, which is smaller at `r > r_z`.  The second part: the acceleration `a` of the law at
+`r` lies within `a₀h³` of `√(a₀g_N) + g_N/2`, Eq. (deep).  It is `deep_limit` at this `g_N`, which
+takes `h ≤ 1/2` from the first part.  So the pull that meets the push, which `pull_and_push` places
+beyond `r_z`, is that of Eq. (deep).  The statement does not say that `h ≤ 1/2` holds for a given
+body, which is `Numerics.zero_gravity_deep`.  Sources: the constant `Λ = 3/R_Λ²` and the law at `r`
+(`Derived`); the conditions: `r` beyond `r_z > 0`, the field zero at `r_z`, `h ≤ 1/2` there. -/
+theorem pull_beyond_balance (R : Reg) (G M Λ rz r a : ℝ) (hr : Condition.between rz 0 r)
+    (hdS : Derived.deSitter_horizon R G Λ) (hz : Condition.zero_field R G M Λ rz)
+    (hh : Condition.at_most_half (Real.sqrt (R.c ^ 2 * rz / R.RL ^ 2 / R.a0)))
+    (hlaw : Derived.galactic_law R a (G * M / r ^ 2)) :
+    Real.sqrt (G * M / r ^ 2 / R.a0) ≤ 1 / 2 ∧
+    Real.sqrt (R.a0 * (G * M / r ^ 2)) + G * M / r ^ 2 / 2
+        - R.a0 * Real.sqrt (G * M / r ^ 2 / R.a0) ^ 3 ≤ a ∧
+    a ≤ Real.sqrt (R.a0 * (G * M / r ^ 2)) + G * M / r ^ 2 / 2
+        + R.a0 * Real.sqrt (G * M / r ^ 2 / R.a0) ^ 3 := by
+  reg_facts R
+  obtain ⟨hrz', hlt⟩ := hr
+  have hRL := R.RL_pos
+  have ha0 := R.a0_pos
+  obtain ⟨-, hbal, -⟩ := zero_gravity R G M Λ rz hrz' hdS hz
+  have hgz : 0 < G * M / rz ^ 2 := by rw [hbal]; positivity
+  have hGM : 0 < G * M := by
+    have := mul_pos hgz (pow_pos hrz' 2)
+    rwa [div_mul_cancel₀ _ (pow_ne_zero 2 hrz'.ne')] at this
+  have hh' : Real.sqrt (G * M / rz ^ 2 / R.a0) ≤ 1 / 2 := by rw [hbal]; exact hh
+  have hr0 : 0 < r := lt_trans hrz' hlt
+  have hgr : 0 < G * M / r ^ 2 := by positivity
+  have hle : G * M / r ^ 2 ≤ G * M / rz ^ 2 :=
+    div_le_div_of_nonneg_left hGM.le (by positivity) (pow_le_pow_left₀ hrz'.le hlt.le 2)
+  have hhr : Real.sqrt (G * M / r ^ 2 / R.a0) ≤ 1 / 2 :=
+    le_trans (Real.sqrt_le_sqrt (div_le_div_of_nonneg_right hle ha0.le)) hh'
+  exact ⟨hhr, deep_limit R a _ hgr hhr hlaw⟩
 
 /-- **De Sitter expansion at `H_∞ = c/R_Λ`, `2π` over the lap time** (Sec. IV.D, Eq. (clock)): in
 the solution without a mass the field at the distance `r` is the push alone, `g = −H_∞²r`, with
@@ -2329,8 +3267,9 @@ cell to the horizon's radius and `G` to the square of that radius,
 the horizon the Hubble radius `c/H` at every time (`hH`, the rejected alternative's premise), with
 `L` fixed (Postulate 1) and `c` and `ℏ` those of the units, `G ∝ R_H²` would drift at
 `Ġ/G = 2H(1 + q)`, with `H = ȧ/a` and `q = −äa/ȧ²`.  Sources: `L` constant (Postulate 1); the
-units; `G` from Jacobson's step with the count at every time (`Derived`); the conditions: the
-scale factor with its rates, and the alternative's premise. -/
+units; `G` from Jacobson's step with the count at every time (`Derived`), which supposes the
+premises of `jacobson_G` at every time, as the line `rests on:` of the premise ledger names them;
+the conditions: the scale factor with its rates, and the alternative's premise. -/
 theorem G_drift (Rt : ℝ → Reg) (G : ℝ → ℝ) (hL : P1.constant_L Rt)
     (hconst : Units.si_constants Rt) (hJ : Derived.jacobson_G_in_time Rt G) (a adot : ℝ → ℝ)
     (addot t : ℝ) (hq : Condition.deceleration a adot addot t)
@@ -2352,8 +3291,11 @@ theorem G_drift (Rt : ℝ → Reg) (G : ℝ → ℝ) (hL : P1.constant_L Rt)
 /-- **`G`, `Λ`, `GΛ` and `a₀` are constant in time** (Sec. IV.D, Eq. (Lambda)): with `L` and the
 cell constant, in the SI units, `G = c³ℓ_c²/πℏ ln 2` and `Λ = 3/R_Λ²` are the same at every time,
 and `GΛ = 12πc³/ℏL² ln 2` is fixed by `L` alone.  So is `a₀ = (1 − ln 2)c²/(2 ln 2 R_Λ)`, with
-the radius constant ("`G`, `a₀`, and `Λ` are all constant").  Sources: `L` and the cell constant
-(Postulate 1); the units; `G` and the constant of the solution at every time (`Derived`). -/
+the radius constant ("`G`, `a₀`, and `Λ` are all constant").  With `L` fixed, `G` is constant
+exactly when the radius is (`G_constant_iff`).  Sources: `L` and the cell constant (Postulate 1);
+the units; `G` and the constant of the solution at every time (`Derived`), which
+suppose the premises of `jacobson_G` and of `deSitter_horizon` at every time, as the line
+`rests on:` of the premise ledger names them. -/
 theorem constants_in_time (Rt : ℝ → Reg) (G Λ : ℝ → ℝ) (hL : P1.constant_L Rt)
     (hℓc : P1.constant_cell Rt) (hconst : Units.si_constants Rt)
     (hdS : Derived.deSitter_horizon_in_time Rt G Λ) (hJ : Derived.jacobson_G_in_time Rt G) :
@@ -2369,16 +3311,89 @@ theorem constants_in_time (Rt : ℝ → Reg) (G Λ : ℝ → ℝ) (hL : P1.const
   unfold Reg.a0
   rw [hc, hR, hln2]
 
+/-- **`G` is constant exactly when the horizon's radius is** (Sec. III.C: "with `L` a constant of
+nature and one bit per ring, `G` is constant exactly when the horizon radius is").  Jacobson's step
+with the count gives `G = 4πc³R_Λ²/(ℏL² ln 2)` at every time (Eq. (G), `Reg.G_eq`), the bit per ring
+entering through the entropy density of the count.  With `L` fixed (Postulate 1) and `c` and `ℏ`
+those of the units, `G` is the same at every time if and only if the horizon's radius `R_Λ` is.  The
+statement does not say that either is constant: `constants_in_time` derives from the constant cell
+that `G` is constant, and from the constant `L` and cell that `Λ` and `a₀` are.  Sources: `L`
+constant (Postulate 1); the units; `G` from Jacobson's step with the count at every time
+(`Derived`), which supposes the premises of `jacobson_G` at every time, as the line `rests on:` of
+the premise ledger names them. -/
+theorem G_constant_iff (Rt : ℝ → Reg) (G : ℝ → ℝ) (hL : P1.constant_L Rt)
+    (hconst : Units.si_constants Rt) (hJ : Derived.jacobson_G_in_time Rt G) :
+    (∀ s, G s = G 0) ↔ ∀ s, (Rt s).RL = (Rt 0).RL := by
+  have hK : 0 < 4 * (Rt 0).pi * (Rt 0).c ^ 3 / ((Rt 0).ℏ * (Rt 0).L ^ 2 * (Rt 0).ln2) := by
+    reg_facts (Rt 0)
+    positivity
+  have key : ∀ s, G s = 4 * (Rt 0).pi * (Rt 0).c ^ 3 / ((Rt 0).ℏ * (Rt 0).L ^ 2 * (Rt 0).ln2) *
+      (Rt s).RL ^ 2 := by
+    intro s
+    obtain ⟨hc, hℏ, -⟩ := hconst s
+    have hpi : (Rt s).pi = (Rt 0).pi := rfl
+    have hln2 : (Rt s).ln2 = (Rt 0).ln2 := rfl
+    rw [((Rt s).G_eq (G s) (hJ s)).2, hc, hℏ, hL s, hpi, hln2]
+    ring
+  constructor
+  · intro h s
+    have h2 : (Rt s).RL ^ 2 = (Rt 0).RL ^ 2 := by
+      have e := h s
+      rw [key s, key 0] at e
+      exact mul_left_cancel₀ hK.ne' e
+    exact (pow_left_inj₀ (Rt s).RL_pos.le (Rt 0).RL_pos.le two_ne_zero).1 h2
+  · intro h s
+    rw [key s, key 0, h s]
+
 /-- **`Λ̇/Λ = −Ġ/G`** (Sec. VI): with `GΛ` constant, the rates of change of `G` and `Λ` are
-opposite, so the lunar bound on `Ġ/G` bounds `Λ̇/Λ`.  Sources: `L` constant (Postulate 1); the
-units; `G` and the constant of the solution at every time (`Derived`); the condition: the rates of
-`G` and `Λ` at `t`, both nonzero. -/
+opposite, so the lunar bound on `Ġ/G` bounds `Λ̇/Λ`; the drift of the density
+`ρ_Λ = Λc⁴/8πG`, `2Λ̇/Λ`, is `density_rate`.  Sources: `L` constant (Postulate 1); the units;
+`G` and the constant of the solution at every time (`Derived`), which suppose the premises of
+`jacobson_G` and of `deSitter_horizon` at every time, as the line `rests on:` of the premise
+ledger names them; the condition: `G` and `Λ` have the rates `G′` and `Λ′` at `t`
+(`Condition.rates_at`, whose clauses `G t ≠ 0` and `Λ t ≠ 0` follow from the derived statements;
+the condition bundles them with the rates, and they are not needed). -/
 theorem lambda_rate (Rt : ℝ → Reg) (G Λ : ℝ → ℝ) (hL : P1.constant_L Rt)
     (hconst : Units.si_constants Rt) (hdS : Derived.deSitter_horizon_in_time Rt G Λ)
     (hJ : Derived.jacobson_G_in_time Rt G) (G' Λ' t : ℝ)
     (hrates : Condition.rates_at G Λ G' Λ' t) : Λ' / Λ t = -(G' / G t) :=
   Reg.Lambda_rate_in_time Rt G Λ hL hconst hdS hJ G' Λ' t hrates.1 hrates.2.1 hrates.2.2.1
     hrates.2.2.2
+
+/-- **The drift of the vacuum's density** (Appendix A: "Referred to the density `ρ_Λ = Λc⁴/8πG`,
+whose drift is `Λ̇/Λ − Ġ/G = 2Λ̇/Λ`, the figure doubles").  The density `ρ_Λ` of the register at the
+time `s` is `Λc⁴/8πG` then (`vacuum_density`), with `c` that of the units.  Where `G` and `Λ` have
+the rates `G′` and `Λ′` at `t`, the first part: `ρ_Λ` has the derivative `ρ_Λ(t)(Λ′/Λ − G′/G)` at
+`t`, so its rate over its value is `Λ′/Λ − G′/G`.  The second: with `Λ′/Λ = −G′/G` (`lambda_rate`)
+that rate is `2Λ′/Λ`.  The statement does not give the figure `9.7×10⁻⁴`, nor any bound on the
+rates.  Sources: `L` constant (Postulate 1); the units; `G` and the constant of the solution at
+every time (`Derived`), which suppose the premises of `jacobson_G` and of `deSitter_horizon` at
+every time, as the line `rests on:` of the premise ledger names them; the condition: `G` and `Λ`
+have the rates `G′` and `Λ′` at `t` (`Condition.rates_at`, whose clauses `G t ≠ 0` and `Λ t ≠ 0`
+follow from the derived statements; the condition bundles them with the rates, and they are not
+needed). -/
+theorem density_rate (Rt : ℝ → Reg) (G Λ : ℝ → ℝ) (hL : P1.constant_L Rt)
+    (hconst : Units.si_constants Rt) (hdS : Derived.deSitter_horizon_in_time Rt G Λ)
+    (hJ : Derived.jacobson_G_in_time Rt G) (G' Λ' t : ℝ)
+    (hrates : Condition.rates_at G Λ G' Λ' t) :
+    HasDerivAt (fun s => (Rt s).ρΛ) ((Rt t).ρΛ * (Λ' / Λ t - G' / G t)) t ∧
+    Λ' / Λ t - G' / G t = 2 * (Λ' / Λ t) := by
+  obtain ⟨hG, hΛ, hG0, hΛ0⟩ := hrates
+  have hrate := lambda_rate Rt G Λ hL hconst hdS hJ G' Λ' t ⟨hG, hΛ, hG0, hΛ0⟩
+  reg_facts (Rt 0)
+  have hρ : (fun s => (Rt s).ρΛ) = fun s => Λ s * (Rt 0).c ^ 4 / (8 * (Rt 0).pi * G s) := by
+    funext s
+    obtain ⟨hc, -, -⟩ := hconst s
+    have hpi : (Rt s).pi = (Rt 0).pi := rfl
+    rw [((Rt s).ρΛ_eq (G s) (Λ s) (hJ s) (hdS s)).2, hc, hpi]
+  have hne : 8 * (Rt 0).pi * G t ≠ 0 := by positivity
+  have hd := (hΛ.mul_const ((Rt 0).c ^ 4)).div (hG.const_mul (8 * (Rt 0).pi)) hne
+  refine ⟨?_, ?_⟩
+  · rw [hρ, congrFun hρ t]
+    convert hd using 1
+    field_simp
+  · have e : G' / G t = -(Λ' / Λ t) := by rw [hrate]; ring
+    rw [e]; ring
 
 /-- **The bound on the equation of state** (Sec. VI): a component whose density's rate of change
 is bounded by `b` has `|1 + w| ≤ b/3H`, since `ρ̇/ρ = −3H(1 + w)` by its first law.  Sources: the
@@ -2428,37 +3443,54 @@ theorem block_fraction {Cell : Type*} [Fintype Cell] (read : Cell → ℝ)
 /-! ### Sec. IV.E: the thermal distribution of a free string -/
 
 /-- **The Gibbs distribution has the most entropy** (Sec. IV.E; the Data availability): of all
-distributions on a finite set of distinguishable configurations with the mean energy of the Gibbs
-distribution at `β`, the Gibbs distribution has the most entropy; and **a free string's is
-`1/2, 1/2`**: its two senses have one energy (the tick multiplies both by one factor, and the
-energy of a string of one sense is the energy of its factor, `Qubit.Tick.energy_eq`), so the
-Gibbs distribution on them is `1/2, 1/2` at every temperature.  The first part is Gibbs'
-inequality under the conditions, mathematics that takes no premise, and the second part takes the
-tick.  Sources: Sec. II's sentence on the tick of a string of one sense (Postulates 1 and 2; the
-field `hsense` of `Tick`); the conditions: `P` a distribution with that mean energy. -/
-theorem gibbs {Ω : Type*} [Fintype Ω] [Nonempty Ω] (E : Ω → ℝ) (β : ℝ) (P : Ω → ℝ)
+distributions on a finite set with the mean energy of the Gibbs distribution at `β`, the Gibbs
+distribution has the most entropy (Sec. IV.E: "Thermodynamics gives a system the distribution of
+most entropy at its mean energy, the Gibbs distribution."); and **a free string's is `1/2, 1/2`**
+(Sec. IV.E: "Over a free string's two configurations, its senses, which have one energy, it is
+`1/2`, `1/2` at every temperature: one bit, whatever energy the string holds."): the energy of a
+sense is the energy of the factor of its tick, and the two ticks are one map by Postulate 2's
+clause on directions, so the two energies are one (`Qubit.Tick.energy_eq`), and the Gibbs
+distribution on them is `1/2, 1/2` at every temperature.  The first part is Gibbs' inequality
+under the conditions, mathematics that takes no premise, and the second part takes the tick.  A
+set that a distribution weights is not empty, since the weights sum to one, so the proof builds
+that instance from `hP`.  Sources: the tick of a free string, of which the proof takes the field
+`hdir` alone, Postulate 2's clause on directions (the structure `Tick`); the conditions: `P` a
+distribution with that mean energy. -/
+theorem gibbs {Ω : Type*} [Fintype Ω] (E : Ω → ℝ) (β : ℝ) (P : Ω → ℝ)
     (hP : Condition.distribution P) (hmean : Condition.same_mean E β P)
     (T : Qubit.Tick L) (En : ℂ → ℝ) (β' : ℝ) :
     Entropy.shannon P ≤ Entropy.shannon (Entropy.gibbs E β) ∧
-    ∀ b, Entropy.gibbs (T.energy En) β' b = 1 / 2 :=
-  ⟨Entropy.shannon_le_shannon_gibbs E β P hP.1 hP.2 hmean,
+    ∀ b, Entropy.gibbs (T.energy En) β' b = 1 / 2 := by
+  have : Nonempty Ω := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have := hP.2
+    simp at this
+  exact ⟨Entropy.shannon_le_shannon_gibbs E β P hP.1 hP.2 hmean,
     fun b => Entropy.gibbs_two_equal (T.energy En) β' (T.energy_eq En) b⟩
 
-/-! ### Sec. II: the count of a sphere's strings and the observer's own rings -/
+/-! ### Sec. II: the count of a sphere's strings, their entropy and the observer's own rings -/
 
 open scoped Quaternion in
-/-- **The strings a sphere holds, Eq. (N)** (Sec. II): with every largest ring a closed
-spacelike geodesic of de Sitter space of length `Lℓ_c`, the constant is `Λ = 3/R_Λ²`, the rings
+/-- **The strings a sphere holds, Eq. (N)** (Sec. II): in the solution without a mass, whose
+constant is `Λ = 3/R_Λ²` (`hdS`, derived in Sec. IV.D), with every largest ring a closed spacelike
+geodesic of length `Lℓ_c` of its space at an instant, the three-sphere of radius `R_Λ`, the rings
 draw as great circles of the three-sphere, and the sphere of the drawing about any point, at the
 distance `s` with the areal radius `r`, holds on average over the rotations of the drawing, with
 any weighting that prefers no rotation, `N_s(r)(1 − 2/L + 4/L²)` strings, `N_s(r) = (L²/4)(r/R_Λ)²`.
-Sources: Postulate 2's last sentence with Sec. II's largest ring (the rings as geodesics);
-Postulate 1's first sentence applied to the count (no rotation of the drawing preferred);
-Postulate 2's fourth clause, which gives `4 ≤ L`; the conditions `R.L = L` and the sphere of the
-drawing. -/
+The first two parts, `Λ > 0` and `Λ = 3/R_Λ²`, are the derived statement `hdS` restated: they rest
+on the derivation of Sec. IV.D (`deSitter_horizon`), not on Postulate 2's sentence alone.  With
+`R.L = L` the rings as geodesics give the same constant (`Bridge.sphere_strings_deSitter`), so the
+premises agree.  Sources: the constant of the solution without a mass (`Derived`,
+`deSitter_horizon`); Postulate 2's last sentence with Sec. II's largest ring, read in that solution
+(the rings as geodesics); Postulate 1's first sentence applied to the count (no rotation of the
+drawing preferred); Postulate 2's fourth clause, which gives `4 ≤ L`; the conditions `R.L = L`
+and the sphere of the drawing.  It takes the register, the structure `Horizon`, which carries
+Postulate 2's clauses on incidence. -/
 theorem sphere_strings (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
     (ν : MeasureTheory.Measure (Metric.sphere (0 : ℍ) 1)) (hν : P1.no_rotation_preferred ν)
-    {Λ : ℝ} (γ : H.Loop → Geodesic.Curve ℝ ℍ) (hrings : P2.rings_geodesics H R Λ γ)
+    {Λ : ℝ} (G : ℝ) (hdS : Derived.deSitter_horizon R G Λ) (γ : H.Loop → Geodesic.Curve ℝ ℍ)
+    (hrings : P2.rings_geodesics H R Λ γ)
     {s r : ℝ} (hsph : Condition.drawn_sphere R s r) (ξ₀ : {q : ℍ // q ∈ Metric.sphere (0 : ℍ) 1}) :
     0 < Λ ∧ Λ = 3 / R.RL ^ 2 ∧
     ∃ D : Crossing.Drawing H.Loop ℍ R.RL,
@@ -2467,11 +3499,14 @@ theorem sphere_strings (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
         = R.Ns r * (1 - 2 / R.L + 4 / R.L ^ 2) := by
   have := hν.1
   have := hν.invariant
-  obtain ⟨hΛ, hΛeq, D, hD, -⟩ := Bridge.sphere_strings_deSitter H R H.four_le hRL
+  -- the constant is the derived one of the solution without a mass
+  have hΛeq : Λ = 3 / R.RL ^ 2 := (R.deSitter G Λ).1 hdS
+  have hRLp := R.RL_pos
+  obtain ⟨-, -, D, hD, -⟩ := Bridge.sphere_strings_deSitter H R H.four_le hRL
     MeasureTheory.Measure.addHaar Quaternion.finrank_eq_four γ (fun l => (hrings l).1)
     (fun l => (hrings l).2.1) (fun l => (hrings l).2.2.1) (fun l => (hrings l).2.2.2) hsph.1
     hsph.2.1 hsph.2.2.1
-  refine ⟨hΛ, hΛeq, D, hD, ?_⟩
+  refine ⟨by rw [hΛeq]; positivity, hΛeq, D, hD, ?_⟩
   rw [Weighting.eq_toSphere_of_invariant MeasureTheory.Measure.addHaar ν,
     Weighting.integral_normalized]
   exact Center.sphere_strings_centered MeasureTheory.Measure.addHaar H R H.four_le hRL D hsph.1
@@ -2488,7 +3523,8 @@ rotation, as the whole drawing is, and keep the average.  His count is the avera
 (`Center.observer_strings_mean`): each of his rings counts at most once, whereas the average gives
 it the weight `(r/R_Λ)²`, so his count exceeds the average by at most `(L/2)(1 − r²/R_Λ²)`.
 Sources: Postulate 1's first sentence applied to the count (no rotation preferred); Postulate 2's
-fourth clause, which gives `4 ≤ L`; the conditions `R.L = L` and the sphere of the drawing. -/
+fourth clause, which gives `4 ≤ L`; the conditions `R.L = L` and the sphere of the drawing.  It
+takes the register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem observer_count (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
     (ν : MeasureTheory.Measure (Metric.sphere (0 : ℍ) 1)) (hν : P1.no_rotation_preferred ν)
     (D : Crossing.Drawing H.Loop ℍ R.RL) (B : H.Cell) {s r : ℝ}
@@ -2524,7 +3560,8 @@ rest exceeds the average `N_s(r)(1 − 2/L + 4/L²)` of `sphere_strings` by at m
 `Numerics.observer_fraction_1m`).  The statement is the bound that results: his count is at most
 `N_s(r)(1 − 2/L + 4/L²) + N_s(r) R_Λℓ_c/πr²`.  Sources: those of `observer_count`: Postulate 1's
 first sentence applied to the count (no rotation preferred); Postulate 2's fourth clause, which
-gives `4 ≤ L`; the conditions `R.L = L` and the sphere of the drawing. -/
+gives `4 ≤ L`; the conditions `R.L = L` and the sphere of the drawing.  It takes the register, the
+structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
 theorem observer_rings (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
     (ν : MeasureTheory.Measure (Metric.sphere (0 : ℍ) 1)) (hν : P1.no_rotation_preferred ν)
     (D : Crossing.Drawing H.Loop ℍ R.RL) (B : H.Cell) {s r : ℝ}
@@ -2555,33 +3592,78 @@ theorem observer_rings (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L)
   linarith
 
 open scoped Quaternion in
+open Classical in
+/-- **The entropy of a sphere's strings** (Sec. II, "Counting in the bulk": "A sphere of radius `r`
+about a body holds the strings that cross its surface, and its entropy is one bit for each string,
+its sense, as on a horizon.").  The sphere is that of a drawing `D` of the largest rings as great
+circles of the three-sphere of radius `R_Λ`, the points of the three-sphere at the distance `s` from
+`p`.  The strings it holds are those on the rings that have a point inside it
+(`Crossing.Drawing.Crosses`), `D.strings p s` of them (`Crossing.Drawing.strings`, the count that
+`sphere_strings` averages).  The state of these strings is taken to be the marginal of the
+register's state: the joint distribution of their senses, the other strings having any senses
+(`Entropy.marginalOn`).  The register's state is the product of the strings' own (`hfree`), as in
+`horizon_entropy`, and each string that the sphere holds has the Gibbs weight of its two senses at
+any inverse temperature `β` (`hq`, the premise `Thermo.senses_thermal` taken for the family of those
+strings; the strings that the sphere does not hold need not be thermal).  The paper's "as on a
+horizon" is this reading: a horizon's entropy is that of its strings (`Bridge.horizonEntropy`), and
+a sphere's is that of the strings it holds.  The marginal is the product of the strings' own
+(`Entropy.marginalOn_jointProb`), each string holds one bit, and the entropy, in nats, is the number
+of the strings times `ln 2`, the paper's `k_B ln 2` per string (`Bridge.strings_entropy`).  The
+statement holds for every drawing, point and distance, and needs no condition on them.  With `p` on
+the three-sphere (`Condition.on_three_sphere`) and the sphere of `Condition.drawn_sphere` it is the
+paper's sphere, round with the radius `r` (`Crossing.sphere_round`, which `sphere_areal_radius`
+states in the space of the solution without a mass), and a ring with a point inside it has a point
+on its surface (`Crossing.antipode_outside`).  It does not state the average count `N_s(r)`
+(`sphere_strings`), or that a body lies at the center.  Sources: the state of free strings, the
+product of their own (thermodynamics; `hfree`); the thermal state of each string that the sphere
+holds, over the string's two senses (thermodynamics; `hq`); the two senses of a string with one
+energy, by Postulate 2's clause on directions (the field `hdir` of `Tick`, `Qubit.Tick.energy_eq`).
+It takes the register, the structure `Horizon`, which carries Postulate 2's clauses on incidence. -/
+theorem sphere_entropy (H : Horizon L) (R : Reg) (D : Crossing.Drawing H.Loop ℍ R.RL) (p : ℍ)
+    (s : ℝ) (T : H.Loop → Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ)
+    (P : (H.Loop → Bool) → ℝ) (q : H.Loop → ℝ) (hfree : Thermo.free_strings H P q)
+    (hq : Thermo.senses_thermal (fun l : {l // D.Crosses p s l} => T l) β En (fun l => q l)) :
+    Entropy.shannon (Entropy.marginalOn P (Finset.univ.filter (D.Crosses p s)))
+      = D.strings p s * Real.log 2 :=
+  Bridge.strings_entropy H T β En P q hfree _ (fun l hl => hq ⟨l, (Finset.mem_filter.1 hl).2⟩)
+
+open scoped Quaternion in
 /-- **The sphere of the drawing is a round sphere of areal radius `r`** (Sec. II: "a sphere of
-areal radius `r`, the `r` for which the sphere's area is `4πr²`").  With every largest ring a
-closed spacelike geodesic of de Sitter space with the constant `Λ`, of length `Lℓ_c` (`hrings`),
-the constant is `Λ = 3/R_Λ²` (as in `sphere_strings`), so the space at an instant, the points `x`
-with `‖x‖² = 3/Λ`, is the three-sphere of radius `R_Λ` on which the rings are drawn.  About a
+areal radius `r`, the `r` for which the sphere's area is `4πr²`").  The solution without a mass
+has the constant `Λ = 3/R_Λ²` (`hdS`, derived in Sec. IV.D; `deSitter_horizon`), so its space at an
+instant, the points `x` with `‖x‖² = 3/Λ`, is the three-sphere of radius `R_Λ`.  The first part:
+every largest ring, a closed spacelike geodesic of that space of length `Lℓ_c` (`hrings`), lies on
+it, so it is the three-sphere on which the rings are drawn.  The second part: about a
 point `p` of it the points of space at the distance `s` from `p` are the points `κp + y` with `y`
 orthogonal to `p` and `‖y‖ = r`, `κ = 1 − s²/2R_Λ²`, a round sphere of radius `r` in the
 three-dimensional hyperplane through `κp` orthogonal to `p`, whose area is `4πr²`, the area of a
-round sphere, which the files do not compute (`Crossing.sphere_round`).  The premise gives the
-radius of the space, `√(3/Λ) = R_Λ`, and the description of the sphere in it is geometry that
-takes no premise.  Sources: Postulate 2's last sentence with Sec. II's largest ring (the rings as
-geodesics); Postulate 2's fourth clause, which gives `4 ≤ L`; the conditions: `R.L = L`, the
-sphere of the drawing, and `p` on the three-sphere of radius `R_Λ`. -/
-theorem sphere_areal_radius (H : Horizon L) (R : Reg) (hRL : Condition.same_L R L) {Λ : ℝ}
+round sphere, which the files do not compute (`Crossing.sphere_round`).  The derived statement
+gives the radius of the space, `√(3/Λ) = R_Λ`, and the description of the sphere in it is geometry
+that takes no premise; no part rests on Postulate 2's sentence alone.  Sources: the constant of
+the solution without a mass (`Derived`, `deSitter_horizon`); Postulate 2's last sentence with
+Sec. II's largest ring, read in that solution (the rings as geodesics); the conditions: the sphere
+of the drawing, and `p` on the three-sphere of radius `R_Λ`.  It takes the register, the structure
+`Horizon`, which carries Postulate 2's clauses on incidence. -/
+theorem sphere_areal_radius (H : Horizon L) (R : Reg) {Λ : ℝ} (G : ℝ)
+    (hdS : Derived.deSitter_horizon R G Λ)
     (γ : H.Loop → Geodesic.Curve ℝ ℍ) (hrings : P2.rings_geodesics H R Λ γ) {s r : ℝ}
     (hsph : Condition.drawn_sphere R s r) (p : ℍ) (hp : Condition.on_three_sphere R p) :
+    (∀ l t, ‖((γ l).pos t).2‖ = R.RL) ∧
     {x : ℍ | ‖x‖ = Real.sqrt (3 / Λ) ∧ ‖x - p‖ = s} =
       {x | ∃ y : ℍ, inner ℝ y p = 0 ∧ ‖y‖ = r ∧ x = (1 - s ^ 2 / (2 * R.RL ^ 2)) • p + y} := by
-  obtain ⟨-, hΛeq, -⟩ := Bridge.sphere_strings_deSitter H R H.four_le hRL
-    MeasureTheory.Measure.addHaar Quaternion.finrank_eq_four γ (fun l => (hrings l).1)
-    (fun l => (hrings l).2.1) (fun l => (hrings l).2.2.1) (fun l => (hrings l).2.2.2) hsph.1
-    hsph.2.1 hsph.2.2.1
+  -- the constant is the derived one of the solution without a mass
+  have hΛeq : Λ = 3 / R.RL ^ 2 := (R.deSitter G Λ).1 hdS
   have hRLp := R.RL_pos
   have e : Real.sqrt (3 / Λ) = R.RL := by
     rw [hΛeq, show 3 / (3 / R.RL ^ 2) = R.RL ^ 2 by field_simp, Real.sqrt_sq hRLp.le]
-  rw [e]
-  exact Crossing.sphere_round R.RL_pos.ne' hp hsph.1.le hsph.2.2.2 hsph.2.2.1
+  refine ⟨fun l t => ?_, ?_⟩
+  · -- a ring lies in the space at an instant, the points with `‖x‖² = 3/Λ`
+    have h1 := (hrings l).1.1 t
+    unfold Geodesic.form at h1
+    rw [(hrings l).2.2.1 t, inner_zero_left, neg_zero, zero_add, real_inner_self_eq_norm_sq] at h1
+    rw [← e, ← h1, Real.sqrt_sq (norm_nonneg _)]
+  · rw [e]
+    exact Crossing.sphere_round R.RL_pos.ne' hp hsph.1.le hsph.2.2.2 hsph.2.2.1
 
 /-! ## The sentences that the files had not stated (v18-65)
 
@@ -2589,7 +3671,8 @@ The results below state sentences of the paper that the files took in words up t
 three-page site of the derivation marked them "No Lean statement" or "Not stated in Lean".  Each
 takes its premises as the results above do. -/
 
-/-! ### Sec. II: a ring's string, the lap, the two senses, the hidden phase, the bit kept -/
+/-! ### Sec. II: a ring's string, the lap, the bits that move and the state in step, the two
+senses, the hidden phase, the free tick's one factor, the bit kept -/
 
 /-- **Every ring carries exactly one string, of `L` bits** (Sec. II: "By the definition of a
 cell, every ring carries exactly one string: each of its cells holds one bit of it, and those bits
@@ -2607,85 +3690,297 @@ theorem ring_one_string (H : Horizon L) :
   ⟨⟨H.ringStrings⟩, H.card_ring⟩
 
 /-- **`L` ticks of the shift make one lap** (Sec. II: "`L` ticks of the shift make one lap of a
-largest ring: the lap time is `Lt_c`").  The shift moves a bit one cell along its ring per tick
-(Postulate 1), one position on.  A bit at the cell `x` of the ring `l` is back at the position of
-`x` after `L` ticks and after no smaller number of ticks.  The lap time is then `L` ticks,
-`Lt_c` (`Reg.lap_time` gives it as `2πR_Λ/c`).  Sources: Postulate 1's shift and "the string's
-cyclic position on its ring", as the structure `Positions` carries them. -/
-theorem lap (H : Horizon L) (P : H.Positions) (l : H.Loop) (x : H.Cell) :
-    Horizon.Positions.shift^[L] (P.pos l x) = P.pos l x ∧
-      ∀ k, 0 < k → k < L → Horizon.Positions.shift^[k] (P.pos l x) ≠ P.pos l x :=
-  P.lap l x
+largest ring: the lap time is `Lt_c`").  `bits k z` is the bit on the cell at the place `z` at the
+tick `k`, for a free string of the sense `σ`, and the shift moves every bit one cell on per tick
+(`hshift`, Postulate 1).  A place is the number of a cell in a numbering of its ring
+(`Horizon.Positions.pos`).  One lap later the string is as it was, at every tick, the first part.
+For `0 < k < L` the bit that sat at the place `p` is not at `p` after `k` ticks (`bits_move` says
+where it is), the second part, arithmetic on the places that holds without `hshift`.  So the lap
+time is `L` ticks, `Lt_c` (`Reg.lap_time` gives it as `2πR_Λ/c`).  Sources: Postulate 1's shift
+for the string's bits (`hshift`). -/
+theorem lap (σ : Bool) (bits : ℕ → ZMod L → Bool) (hshift : P1.shift σ bits) (p : ZMod L) :
+    (∀ k, bits (k + L) = bits k) ∧
+      ∀ k, 0 < k → k < L → p + k • Strings.step σ ≠ p := by
+  have ha := Strings.after_of_shift σ bits hshift
+  refine ⟨fun k => ?_, fun k => (Strings.bits_move σ (bits 0) p 0 k).2.2.2⟩
+  rw [ha (k + L), ha k, ← (Strings.bits_move σ (bits 0) 0 k L).2.1]
+  exact (Strings.bits_move σ (Strings.after σ (bits 0) k) 0 0 0).2.2.1
+
+/-- **The bits move** (Postulate 1: "The shift moves every bit of a string one cell along its ring
+per tick").  `bits k z` is the bit on the cell at the place `z` at the tick `k`, for a free string
+of the sense `σ` against the numbering, and the shift moves every bit one cell on per tick
+(`hshift`).  A place is the number of a cell in a numbering of its ring
+(`Horizon.Positions.pos`).  The bit that sat at the place `p` sits `k` places on in the string's
+sense after `k` ticks, the first part; `j` ticks and then `k` ticks are `j + k` ticks, the second
+part; one lap returns the string, the third part; and for `0 < k < L` the bit of `p` is no longer
+at `p`, the fourth part, arithmetic on the places that holds without `hshift`.  Sources:
+Postulate 1's shift for the string's bits (`hshift`). -/
+theorem bits_move (σ : Bool) (bits : ℕ → ZMod L → Bool) (hshift : P1.shift σ bits)
+    (p : ZMod L) (j k : ℕ) :
+    bits k (p + k • Strings.step σ) = bits 0 p ∧
+      (∀ z, bits (j + k) (z + k • Strings.step σ) = bits j z) ∧
+      bits L = bits 0 ∧
+      (0 < k → k < L → p + k • Strings.step σ ≠ p) := by
+  have ha := Strings.after_of_shift σ bits hshift
+  refine ⟨?_, fun z => ?_, ?_, (Strings.bits_move σ (bits 0) p j k).2.2.2⟩
+  · rw [ha k]
+    exact (Strings.bits_move σ (bits 0) _ j k).1
+  · rw [ha (j + k), ha j, ← (Strings.bits_move σ (bits 0) z j k).2.1]
+    exact (Strings.bits_move σ (Strings.after σ (bits 0) j) z 0 k).1
+  · rw [ha L]
+    exact (Strings.bits_move σ (bits 0) 0 0 0).2.2.1
+
+/-- **A reading is local, and one cell presents the probability `m/L` of Eq. (raqm) over a lap**
+(Sec. IV.A: "The bits of a string are the `L` possible outcomes of one measurement of its qubit
+(Postulate 1), so the probability of the outcome `1` is the share of the bits that are `1`, their
+number over `L`: Eq. (raqm) holds.  The share is present at every cell over a lap: a reading at a
+cell returns the string's bit there, and in one lap the shift brings each of its `L` bits to the
+cell once (Postulate 1).").  `bits k z` is the bit on the cell at the place `z` at the tick `k`,
+for a free string of the sense `σ`, and the shift moves every bit one cell on per tick (`hshift`,
+Postulate 1).  A place is the number of a cell in a numbering of its ring
+(`Horizon.Positions.pos`).  A reading at the cell at the place `x` at the tick `k` returns
+`bits k x`.  The first part is the paper's sentence: the frequency of the outcome `1` in the
+readings at that one cell over a lap is the probability of the outcome `1` in the state of the
+string (`Qubit.stringState`, Eqs. (qubit) and (raqm)) whose `m` is the number of the string's 1s,
+whatever its position `n`.  That `m` is at most `L`, so the state is a unit vector.  For every
+place `p` exactly one tick `k < L` of a lap carries the bit of `p` to `x`, the second part,
+arithmetic on the places that holds without `hshift`, and at that tick `x` holds the bit that sat
+on `p`, the third part.  So the number of the lap's ticks at which `x` holds a `1` is the number
+of the string's 1s, the same at every cell, the fourth part; and the frequency with which the
+reading at `x` returns the bit of a given place is `1/L`, the fifth part, arithmetic on the
+places, the statement of `P1.ring_bits_alike` for that frequency.  The number of 1s is the same
+at every tick, the sixth part (Sec. II: "A string is free between interactions (below): nothing
+but the shift happens to its bits (Postulate 1).").  No further number keeps the azimuth for a
+string or for a cell.  Sources: Postulate 1's shift for the string's bits (`hshift`); `L ≠ 0`. -/
+theorem cell_reads [NeZero L] (σ : Bool) (bits : ℕ → ZMod L → Bool) (hshift : P1.shift σ bits)
+    (x : ZMod L) (n : ℕ) :
+    (((range L).filter (fun k : ℕ => bits k x = true)).card : ℝ) / L
+      = Qubit.bornProb (Qubit.proj
+          (Qubit.stringState L (univ.filter (fun q => bits 0 q = true)).card n)) Qubit.e₁ ∧
+    (∀ p : ZMod L, ∃! k : ℕ, k < L ∧ p + k • Strings.step σ = x) ∧
+    (∀ (p : ZMod L) (k : ℕ), p + k • Strings.step σ = x → bits k x = bits 0 p) ∧
+    ((range L).filter (fun k : ℕ => bits k x = true)).card
+        = (univ.filter (fun q => bits 0 q = true)).card ∧
+    (∀ p : ZMod L,
+      (((range L).filter (fun k : ℕ => p + k • Strings.step σ = x)).card : ℝ) / L = 1 / L) ∧
+    ∀ k : ℕ, (univ.filter (fun q => bits k q = true)).card
+      = (univ.filter (fun q => bits 0 q = true)).card := by
+  have ha := Strings.after_of_shift σ bits hshift
+  have hfil : (range L).filter (fun k : ℕ => bits k x = true)
+      = (range L).filter (fun k : ℕ => Strings.after σ (bits 0) k x = true) :=
+    Finset.filter_congr fun k _ => by rw [ha k]
+  obtain ⟨h1, -, h3⟩ := Strings.cell_frequency σ (bits 0) x
+  have hc : ((range L).filter (fun k : ℕ => bits k x = true)).card
+      = (univ.filter (fun q => bits 0 q = true)).card := by rw [hfil]; exact h1
+  refine ⟨by rw [Qubit.share_stringState, hc], fun p => ?_, fun p k h => ?_, hc, h3, fun k => ?_⟩
+  · obtain ⟨k, ⟨hk, h⟩, hu⟩ := Strings.cell_meets_each_bit σ x p
+    exact ⟨k, ⟨hk, (Strings.holds_iff σ _ p k).1 h⟩,
+      fun k' hk' => hu k' ⟨hk'.1, (Strings.holds_iff σ _ p k').2 hk'.2⟩⟩
+  · rw [ha k]
+    exact (Strings.holds_iff σ _ p k).2 h (bits 0)
+  · have hk : univ.filter (fun q => bits k q = true)
+        = univ.filter (fun q => Strings.after σ (bits 0) k q = true) :=
+      Finset.filter_congr fun q _ => by rw [ha k]
+    rw [hk]
+    exact Strings.count_after σ (bits 0) k
+
+/-- **The shift leaves a string's state as it is** (Sec. II: "By a string's position we mean its
+position against other strings, each taken along its own sense.  The shift moves every string one
+cell, so it moves no string against another.").  The string sits at the place `p`, has the sense
+`σ` and the bits `b` in time; the string against which its position is counted sits at the place
+`q`, has the sense `σ'` and the bits `b'`.  A place is the number of a cell in a numbering of its
+ring (`Horizon.Positions.pos`).  The shift moves every bit of each one cell on per tick (`hshift`,
+`hshift'`, Postulate 1), so after `k` ticks the bit that sat at `p` sits at `p + k • step σ` and
+the bit that sat at `q` at `q + k • step σ'`, the first two parts.  The string's position is the
+difference of the two own counts (`Strings.own`), the `n` of `Qubit.stringState`; at the places
+that the premise gives, that difference is the one before, so the state of the string with `m` 1s
+is the state before, the third part, arithmetic on those places that holds without `hshift`
+(`Strings.state_in_step`).  The numbering is a choice, another numbering gives another `n`
+(`Main.numbering_start`), and in every numbering the shift leaves `n` as it is.  Sources:
+Postulate 1's shift for the two strings' bits (`hshift`, `hshift'`). -/
+theorem state_in_step (σ σ' : Bool) (b b' : ℕ → ZMod L → Bool) (hshift : P1.shift σ b)
+    (hshift' : P1.shift σ' b') (p q : ZMod L) (m k : ℕ) :
+    b k (p + k • Strings.step σ) = b 0 p ∧
+    b' k (q + k • Strings.step σ') = b' 0 q ∧
+    Qubit.stringState L m (Strings.own σ (p + k • Strings.step σ)
+        - Strings.own σ' (q + k • Strings.step σ')).val
+      = Qubit.stringState L m (Strings.own σ p - Strings.own σ' q).val := by
+  have ha := Strings.after_of_shift σ b hshift
+  have ha' := Strings.after_of_shift σ' b' hshift'
+  refine ⟨?_, ?_, Strings.state_in_step σ σ' m k p q⟩
+  · rw [ha k]
+    exact (Strings.bits_move σ (b 0) _ 0 k).1
+  · rw [ha' k]
+    exact (Strings.bits_move σ' (b' 0) _ 0 k).1
+
+/-- **No law marks a cell of a ring as its first** (Sec. II: "Every law is the same at every cell
+and on every ring through it (Postulate 2), so one that marked a cell of a ring as its first would
+mark them all: no law gives a ring a first cell.").  `f x l` is
+what a law gives at the cell `x` of the ring `l`, here a value in `ZMod L`.  The law has one value
+at every two cells of a ring, so whatever it marks at one cell of the ring `l` it marks at every
+cell of it, and it marks no cell as the first, the first part.  The second and third parts exclude
+a law that gives at every cell a place `p` counted from that same cell: if it gave `p − P.pos l x`
+at the cell `x` and `p − P.pos l y` at the cell `y`, then `x = y`, and for two different cells the
+two values cannot both hold.  A place counted from one first cell is the subject of
+`Main.no_count_from_cell`.  A numbering of the cells of a ring is a choice, and where it starts is
+the subject of `Main.numbering_start`.  Sources: Postulate 2's clause that no cell differs
+from another and its clause on directions, each for the law `f` (`hsym`, `hdir`), and no other
+premise; the order of each ring's cells as a numbering (the structure `Positions`); and the
+conditions: `x` and `y` are cells of the ring `l`.  It takes the register, the structure `Horizon`,
+which carries Postulate 2's clauses on incidence. -/
+theorem no_first_cell (H : Horizon L) (P : H.Positions) (f : H.Cell → H.Loop → ZMod L)
+    (hsym : P2.homogeneous H f) (hdir : P2.directions H f) (l : H.Loop) (x y : H.Cell)
+    (hx : Condition.on_ring H l x) (hy : Condition.on_ring H l y) :
+    (∀ mark : ZMod L → Prop, mark (f x l) ↔ mark (f y l)) ∧
+      (∀ p : ZMod L, f x l = p - P.pos l x → f y l = p - P.pos l y → x = y) ∧
+      (x ≠ y → ∀ p : ZMod L, ¬ (f x l = p - P.pos l x ∧ f y l = p - P.pos l y)) :=
+  Strings.no_first_cell P f hsym hdir l x y hx hy
+
+/-- **No law counts a place from a first cell of a ring** (Sec. II: "Every law is the same at every
+cell and on every ring through it (Postulate 2), so one that marked a cell of a ring as its first
+would mark them all: no law gives a ring a first cell.").  `o l` is a cell chosen as the first of
+each ring `l`, anywhere, and
+`F a` is what a law reads of a place `a` counted from it, so that at
+the cell `x` of the ring `l` the law gives `F (P.pos l x − P.pos l (o l))`.  If that law obeys
+Postulate 2's clause that no cell differs from another and its clause on directions, then
+`F a = F b` for all places `a` and `b`: whatever a law reads of a place counted from a first cell,
+it reads the same at every place, wherever the first cell is put.  `P` is any numbering of the
+rings' cells, so no law fixes where a numbering starts.  Sources: Postulate 2's clause that no cell
+differs from another and its clause on directions, each for the law that reads `F` of the place
+counted from `o` (`hsym`, `hdir`), and no other premise; the order of each ring's cells as a
+numbering (the structure `Positions`); Postulate 2's fourth clause, which gives `4 ≤ L` and so
+`L ≠ 0` (the structure `Horizon`, `Horizon.four_le`). -/
+theorem no_count_from_cell (H : Horizon L) {V : Type*} (P : H.Positions)
+    (o : H.Loop → H.Cell) (F : ZMod L → V)
+    (hsym : P2.homogeneous H (fun x l => F (P.pos l x - P.pos l (o l))))
+    (hdir : P2.directions H (fun x l => F (P.pos l x - P.pos l (o l)))) (a b : ZMod L) :
+    F a = F b := by
+  have : NeZero L := ⟨by have := H.four_le; omega⟩
+  exact Strings.no_count_from_cell P o F hsym hdir a b
+
+/-- **Where a numbering of the cells starts is a choice.**  Sec. II defines a ring as a closed line
+with its cells as places on it, so the cells of a ring follow one another in an order;
+`Horizon.Positions` carries that order as a numbering, the cell numbered `z + 1` following the
+cell numbered `z`.  No law fixes where a ring's numbering starts (`Main.no_count_from_cell`).
+Starting the numbering of the ring `l` `c` places further on, with every other ring numbered as
+before, gives another numbering `P'`, with the same order, the first two parts.  For a
+string on `l` and a string on another ring against which its position is counted, of any senses,
+the difference of their own counts, the form in which the files state a position against another
+string, each along its own sense, whose value is the `n` of `Main.state_in_step`, changes by the
+constant `−Strings.own σ c`, which is `−c` or `c`, the third part.  In the new numbering the shift
+leaves the difference as it is, the fourth part, as in every numbering.  The statement does not
+say that every numbering of one order arises so.  Sources: the order of each ring's cells as a
+numbering, as the structure `Positions` carries it.  It takes the register, the structure `Horizon`,
+which carries Postulate 2's clauses on incidence. -/
+theorem numbering_start (H : Horizon L) (P : H.Positions) (l : H.Loop) (c : ZMod L) :
+    ∃ P' : H.Positions, (∀ x, P'.pos l x = P.pos l x - c) ∧
+      (∀ l', l' ≠ l → ∀ x, P'.pos l' x = P.pos l' x) ∧
+      (∀ (σ σ' : Bool) (l' : H.Loop), l' ≠ l → ∀ x y : H.Cell,
+        Strings.own σ (P'.pos l x) - Strings.own σ' (P'.pos l' y)
+          = Strings.own σ (P.pos l x) - Strings.own σ' (P.pos l' y) - Strings.own σ c ∧
+        (Strings.own σ c = c ∨ Strings.own σ c = -c)) ∧
+      ∀ (σ σ' : Bool) (l' : H.Loop) (x y : H.Cell) (k : ℕ),
+        Strings.own σ (P'.pos l x + k • Strings.step σ)
+            - Strings.own σ' (P'.pos l' y + k • Strings.step σ')
+          = Strings.own σ (P'.pos l x) - Strings.own σ' (P'.pos l' y) :=
+  Strings.numbering_start P l c
 
 /-- **A translation along a ring can go two ways** (Sec. II: "The shift (Postulate 1) is a
 translation along the ring, and a translation along a ring can go two ways, with the ring or
 against it: the two senses").  A cell `y` is one step from a cell `x` along the ring `l` exactly
 when its position is one ahead of the position of `x` or one behind it, and these are two
-different positions.  Sources: Postulate 1's cyclic position (the structure `Positions`) and
-Postulate 2's fourth clause, which gives `4 ≤ L`. -/
+different positions.  Sources: the order of each ring's cells as a numbering (the structure
+`Positions`) and Postulate 2's fourth clause, which gives `4 ≤ L` (the structure `Horizon`). -/
 theorem two_senses (H : Horizon L) (P : H.Positions) (l : H.Loop) (x y : H.Cell) :
     (P.ringDist l x y = 1 ↔ P.pos l y = P.pos l x + 1 ∨ P.pos l y = P.pos l x - 1) ∧
       P.pos l x + 1 ≠ P.pos l x - 1 :=
   P.two_senses H.four_le l x y
 
-/-- **The sense is a property of the string's state** (Sec. II: "No law fixes the sense, since
-none depends on the direction in which a ring passes through a cell (Postulate 2), so the sense is
-a property of the string's state, and reading it is a measurement with two values").  `obeys σ`
-says that the state `σ` of a string obeys a law, and `sense σ` is the sense of the shift in that
-state, a function of the state.  Reversing the direction of the ring exchanges the two senses
-(`hrev`), and the law says of the reversed state what it says of the state (`hdir`).  Then under
-a law that some state obeys (`h₀`), either sense occurs in a state that obeys it: the law does
-not fix the sense, the state does, and the sense takes both of its two values.  Sources:
-Postulate 2's sentence on directions; the conditions: the reversal exchanges the senses, and some
-state obeys the law. -/
-theorem sense_of_state {State : Type*} (obeys : State → Prop) (sense : State → Bool)
+/-- **No law fixes the sense** (Sec. II: "No law fixes which of the two it is, since none depends on
+the direction in which a ring passes through a cell (Postulate 2).  So the sense is a property of
+the string.").  `State` is the type of the strings that a law speaks of, each with its bits, its
+place and its sense; `obeys σ` says that the string `σ`
+obeys a law, and `sense σ` is its sense.  Reversing the direction of the ring exchanges the two
+senses (`hrev`), and the law says of the reversed string what it says of the string (`hdir`).
+Then under a law that some string obeys (`h₀`), strings of either sense obey it: the law does not
+fix the sense, which takes both of its two values.  Sources: Postulate 2's sentence on directions;
+the conditions: the reversal exchanges the senses, and some string obeys the law. -/
+theorem no_law_fixes_sense {State : Type*} (obeys : State → Prop) (sense : State → Bool)
     (rev : State → State) (σ₀ : State) (hdir : P2.direction_free obeys rev)
     (hrev : Condition.reverses sense rev) (h₀ : Condition.obeys_law obeys σ₀) :
     ∀ v : Bool, ∃ σ, obeys σ ∧ sense σ = v :=
-  fun v => Strings.sense_of_state obeys sense rev hrev hdir σ₀ h₀ v
+  fun v => Strings.no_law_fixes_sense obeys sense rev hrev hdir σ₀ h₀ v
 
 /-- **No law reads a free tick** (Sec. II: "So no free tick changes the relative phase: what
 changes from tick to tick is the global phase", with Postulate 1's "The global phase of a state is
-hidden: no law depends on its value").  The free tick multiplies every state of a string by one
-factor, a phase (`Qubit.Tick.phase_unique`, `Qubit.Tick.norm_scalar`), so a law that does not
-depend on the global phase (`hhidden`) reads the same off a state after the tick as before it.
-Sources: Postulate 1's sentence on the global phase; Sec. II's sentence on the tick of a string of
-one sense (the structure `Tick`). -/
-theorem free_tick_hidden {α : Type*} (T : Qubit.Tick L) (law : Qubit.Vec → α)
-    (hhidden : P1.phase_hidden law) (v : Qubit.Vec) : law (Matrix.mulVec T.U v) = law v := by
-  obtain ⟨γ, hγ⟩ := (Complex.norm_eq_one_iff T.scalar).1 T.norm_scalar
-  have h : Matrix.mulVec T.U v = Complex.exp ((γ : ℂ) * Complex.I) • v := by
-    rw [T.scalar_spec, Matrix.smul_mulVec, Matrix.one_mulVec, hγ]
+hidden: no law depends on its value").  The free tick of either sense multiplies every state of a
+string by one factor, a phase (`Qubit.Tick.factor_spec`, `Qubit.Tick.norm_factor`), so a law that
+does not depend on the global phase (`hhidden`) reads the same off a state after the tick as before
+it.  `2 ≤ L` (`hL`) enters there: on a ring of at least two cells a string can be a superposition
+of the two outcomes, and the tick's factors on the outcomes and on that superposition are one.
+Sources: Postulate 1's sentence on the global phase; the tick of a free string, of which the proof
+takes the field `hfree`, Postulate 1's tick clause (the structure `Tick`); the condition
+`2 ≤ L`.  It takes the states of the qubit, `Qubit.Vec`, as the states off which the law
+reads. -/
+theorem free_tick_hidden {α : Type*} (T : Qubit.Tick L) (hL : Condition.two_le L) (σ : Bool)
+    (law : Qubit.Vec → α) (hhidden : P1.phase_hidden law) (v : Qubit.Vec) :
+    law (Matrix.mulVec (T.U σ) v) = law v := by
+  obtain ⟨γ, hγ⟩ := (Complex.norm_eq_one_iff (T.factor σ)).1 (T.norm_factor hL σ)
+  have h : Matrix.mulVec (T.U σ) v = Complex.exp ((γ : ℂ) * Complex.I) • v := by
+    rw [T.factor_spec hL σ v, hγ]
   rw [h]
   exact hhidden γ v
 
+/-- **The free tick multiplies every state of a string by one factor, and that factor sets the
+energy of either sense** (Sec. II: "A string's free tick therefore multiplies every state of the
+string by one factor.  Taking the ring the other way turns a string of one sense into a string of
+the other, with the same position along its own sense, and no law depends on that direction
+(Postulate 2), so the factor is the same in either sense."  "By the definition of energy (above)
+the global phase decreases by `Et_c/ℏ` per tick for a string of energy `E`.").  The field `hfree`
+of `Tick` makes the tick of each sense multiply every state of the string by one factor, by
+linearity, for `2 ≤ L` (`Qubit.Tick.one_factor`); the field `hdir` makes the two factors one
+(`Qubit.Tick.same_factor`); and the energy of either sense, the energy of the factor of its tick
+(`Qubit.Tick.energy`), is the energy of that one factor (`Qubit.Tick.factor_of`), whatever
+function of the factor the energy is.  So the energy of a string is one for all its states and
+for either sense.  Sources: the tick of a free string (the structure `Tick`, both fields); the
+condition `2 ≤ L`. -/
+theorem free_tick_factor (T : Qubit.Tick L) (hL : Condition.two_le L) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ (∀ (σ : Bool) (v : Qubit.Vec), Matrix.mulVec (T.U σ) v = c • v) ∧
+      ∀ (En : ℂ → ℝ) (σ : Bool), T.energy En σ = En c := by
+  obtain ⟨c, hc, h⟩ := T.same_factor hL
+  refine ⟨c, hc, h, fun En σ => ?_⟩
+  unfold Qubit.Tick.energy
+  rw [T.factor_of σ c (h σ)]
+
 /-- **A string keeps its bit** (Sec. II: "Every string has kept its bit since: an interaction
-changes its sense without making either likelier, and no law favors a sense (Postulate 2)").
-The string is in the thermal state of a bath at any inverse temperature `β` (`T.state β En`),
-which gives either sense the probability `1/2`: "Any bath, not only the horizon, weights the two
-senses equally, since their energy is the same at every temperature".  The hot early universe
-was such a bath, an observation.  `flip s` is the probability that an interaction changes the
-sense `s`, with `true` the sense with the ring.  It is a law of the string, and reversing the
-direction of the ring exchanges the two senses, so it is the same for both (`hflip`).  After the
-interaction either sense still has the probability `1/2`, so the string still holds one bit.
-Sources: Postulate 2's sentence on directions, for the law of the interaction; Sec. II's
-sentence on the tick of a string of one sense (the structure `Tick`). -/
-theorem bit_kept (T : Qubit.Tick L) (β : ℝ) (En : ℂ → ℝ) (flip : Bool → ℝ)
+changes its sense without making either likelier, and no law favors a sense (Postulate 2)").  The
+strings `T l` are those of a bath at any inverse temperature `β`, the horizon or any other: "Any
+bath, not only the horizon, weights the two senses equally, since their energy is the same at
+every temperature" (Sec. II).  The probability `q l` of the first sense of the string `l` is its
+Gibbs weight among the two (`hq`, the premise `Thermo.senses_thermal`, thermodynamics over what
+the paper takes a string's configurations to be), and `1 − q l` is that of the other.  The two
+senses have one energy (`Qubit.Tick.energy_eq`, the field `hdir` of `Tick`), so `q l = 1/2`
+(`Entropy.gibbs_two_equal`).  The hot early universe was such a bath, an observation.  `flip s`
+is the probability that an interaction changes the sense `s`, with `true` the sense with the
+numbering.  It is the law of the interaction, and reversing the direction of the ring exchanges
+the two senses, so it is the same for both (`hflip`, `P2.direction_free`).  After the interaction
+either sense still has the probability `1/2`, so the string still holds one bit.  No vector of the
+qubit and no Born probability enters.  Sources: the thermal state over the two senses
+(thermodynamics, `hq`); Postulate 2's sentence on directions, for the law of the interaction; the
+tick of each string, of which the proof takes the field `hdir` alone, Postulate 2's clause on
+directions (the structure `Tick`), which gives the two senses one energy. -/
+theorem bit_kept {ι : Type*} (T : ι → Qubit.Tick L) (En : ℂ → ℝ) (β : ℝ) (q : ι → ℝ)
+    (hq : Thermo.senses_thermal T β En q) (flip : Bool → ℝ)
     (hflip : P2.direction_free flip (fun s => !s)) :
-    Qubit.bornProb (T.state β En) Qubit.e₁ * (1 - flip true)
-        + Qubit.bornProb (T.state β En) Qubit.e₂ * flip false = 1 / 2 ∧
-      Qubit.bornProb (T.state β En) Qubit.e₂ * (1 - flip false)
-        + Qubit.bornProb (T.state β En) Qubit.e₁ * flip true = 1 / 2 := by
-  have he₂ : star Qubit.e₂ ⬝ᵥ Qubit.e₂ = 1 := by
-    simp [Qubit.e₂, dotProduct, Fin.sum_univ_two]
-  have h₂ : Qubit.bornProb (T.state β En) Qubit.e₂ = 1 / 2 := by
-    rw [T.state_eq]
-    exact Qubit.bornProb_half Qubit.e₂ he₂
+    ∀ l, q l * (1 - flip true) + (1 - q l) * flip false = 1 / 2 ∧
+      (1 - q l) * (1 - flip false) + q l * flip true = 1 / 2 := by
+  intro l
   have hf : flip true = flip false := hflip false
-  exact Strings.bit_kept
-    (fun s => if s then Qubit.bornProb (T.state β En) Qubit.e₁
-      else Qubit.bornProb (T.state β En) Qubit.e₂) flip
-    ⟨T.bornProb_state β En, h₂⟩ hf
+  have h1 : q l = 1 / 2 := by
+    rw [hq l]; exact Entropy.gibbs_two_equal _ β ((T l).energy_eq En) true
+  have h := Strings.bit_kept (fun s => if s then q l else 1 - q l) flip
+    ⟨by simp [h1], by simp [h1]; norm_num⟩ hf
+  simpa using h
 
 /-! ### Sec. IV.A: the pairing of strings, the overlap and the return above the ceiling -/
 
@@ -2809,8 +4104,12 @@ outcome has a conditional state of its own in `ψ` (`hdiff`), a conditioned outc
 outcome, and the premise is then that a joint outcome which occurs in what the register holds is
 the outcome at a position.  So the outcomes that occur lie in a set `S` of at most `L`, since
 the ring has at most `L` cells (`hL`): `held` vanishes outside `S`, and
-`|⟨ψ|held⟩|² ≤ ∑_{ω ∈ S} |ψ_ω|²`.  The Porter–Thomas distribution, cited in the paper, gives the
-right side its numbers for a random state (`Numerics.porter_thomas_bound`).  A product state in
+`|⟨ψ|held⟩|² ≤ ∑_{ω ∈ S} |ψ_ω|²`.  The count of the missing outcomes, at least `2^N − L`, is
+`outcomes_missing`, and that above the ceiling the register does not hold `ψ` is
+`random_state_not_held`.  The Porter–Thomas distribution, cited in the paper, gives the right side
+its numbers for a random state (`Numerics.porter_thomas_bound`), and with `ψ` a state it is at
+most one less what the lightest `|K × Bool| − L` outcomes of `ψ` carry (`overlap_lightest`).  A
+product state in
 which two or more joint outcomes of the other qubits occur does not meet `hdiff`, and the bound
 does not follow for it: with two cells for each label its last string can meet the premise
 whatever the register holds (`Conditional.room_holds`).  Sources: Postulate 1's bits as the
@@ -2842,6 +4141,135 @@ theorem overlap_bound {Cell K T : Type*} [Fintype Cell] [Fintype K] [DecidableEq
     (card_image_le.trans (by rw [card_univ])).trans hL', hvanish,
     Pairing.overlap_le held ψ _ hvanish (le_of_eq hnorm)⟩
 
+/-- **At least `2^N − L` joint outcomes are missing** (Sec. IV.A: "since at least `2^N − L` of its
+joint outcomes are missing").  On the premises of `overlap_bound` but the condition that `held` is a
+state: the joint outcomes `ω` to which what the register holds gives the amplitude zero,
+`held ω = 0`, number at least the number of all joint outcomes less `L`, stated as
+`|K × Bool| ≤ L + #{ω : held ω = 0}` so that no subtraction of natural numbers hides a case.  With
+`2^{N−1}` joint outcomes of the other qubits (`Condition.card_outcomes`), the second part is
+`2^N ≤ L + #{ω : held ω = 0}`.  The statement does not take `held` to be a state: the count holds
+for any `held` that meets the premise.  It does not say which outcomes are missing, nor that `N`
+exceeds `log₂L`.  Sources: Postulate 1's bits as the possible outcomes, for the last qubit's
+conditioned outcomes, and no ring with more than `L` cells; the conditions: `χ` stands for the
+conditional states of `ψ`, they all differ, and the other qubits have `2^{N−1}` joint outcomes. -/
+theorem outcomes_missing {Cell K T : Type*} [Fintype Cell] [Fintype K] [DecidableEq K]
+    [DecidableEq T] (L N : ℕ) (held ψ : K × Bool → ℂ) (χ : K → T) (e : Cell → K)
+    (b : Cell → Bool) (hL : P1.ring_cells Cell L)
+    (hout : P1.outcomes_at_positions
+      (fun s v => ∑ k ∈ univ.filter (fun k => χ k = s), ‖held (k, v)‖ ^ 2)
+      (fun x => χ (e x)) b)
+    (hχ : Condition.state_given ψ χ) (hdiff : Condition.all_differ ψ)
+    (hK : Condition.card_outcomes K N) :
+    Fintype.card (K × Bool) ≤ L + (univ.filter (fun ω => held ω = 0)).card ∧
+    2 ^ N ≤ L + (univ.filter (fun ω => held ω = 0)).card := by
+  classical
+  have hL' : Fintype.card Cell ≤ L := hL
+  have hvanish : ∀ ω, ω ∉ univ.image (fun x => (e x, b x)) → held ω = 0 := by
+    rintro ⟨k, v⟩ hω
+    by_contra hne
+    have hpos : 0 < ∑ j ∈ univ.filter (fun j => χ j = χ k), ‖held (j, v)‖ ^ 2 :=
+      lt_of_lt_of_le (pow_pos (norm_pos_iff.2 hne) 2)
+        (single_le_sum (f := fun j => ‖held (j, v)‖ ^ 2) (fun j _ => sq_nonneg _)
+          (mem_filter.2 ⟨mem_univ k, rfl⟩))
+    obtain ⟨x, hx, hbx⟩ := hout (χ k) v hpos
+    have hk : e x = k := hdiff (e x) k ((hχ (e x) k).1 hx)
+    exact hω (mem_image.2 ⟨x, mem_univ x, by rw [hk, hbx]⟩)
+  have hsub : univ.filter (fun ω => ¬ held ω = 0) ⊆ univ.image (fun x => (e x, b x)) := by
+    intro ω hω
+    by_contra hno
+    exact (mem_filter.1 hω).2 (hvanish ω hno)
+  have hnz : (univ.filter (fun ω => ¬ held ω = 0)).card ≤ L :=
+    ((card_le_card hsub).trans card_image_le).trans (by rw [card_univ]; exact hL')
+  have hsplit := card_filter_add_card_filter_not (s := (univ : Finset (K × Bool)))
+    (fun ω => held ω = 0)
+  rw [card_univ] at hsplit
+  have h1 : Fintype.card (K × Bool) ≤ L + (univ.filter (fun ω => held ω = 0)).card := by omega
+  refine ⟨h1, le_trans ?_ h1⟩
+  have hK' : Fintype.card K = 2 ^ (N - 1) := hK
+  rw [Fintype.card_prod, Fintype.card_bool, hK']
+  rcases N with _ | n
+  · norm_num
+  · simp [pow_succ]
+
+/-- **A circuit that calls for a random state above the ceiling does not produce it** (Sec. IV.A: "a
+circuit that calls for a random state of more than `log₂L` qubits does not produce it").  On the
+premises of `overlap_bound` but the condition that `held` is a state, with every joint outcome
+occurring in the state `ψ` that the circuit calls for (`Condition.random_state` for the
+probabilities `|ψ (k, v)|²`, as the abstract defines a random state) and `2^{N−1}` joint outcomes of
+the other qubits (`Condition.card_outcomes`), with more than `log₂L` qubits, `2^N > L`
+(`Condition.pos (2^N − L)`): what the register holds is not `ψ`.  The step of the proof is the bound
+on the number of joint outcomes: were `held = ψ`, no joint outcome would be missing, and
+`outcomes_missing` would give `2^N ≤ L`.  The statement does not say what the register holds
+instead; `overlap_bound` bounds its overlap with `ψ`.  Sources: Postulate 1's bits as the possible
+outcomes, for the last qubit's conditioned outcomes, and no ring with more than `L` cells; the
+conditions: `χ` stands for the conditional states of `ψ`, they all differ, every joint outcome
+occurs in `ψ`, the other qubits have `2^{N−1}` joint outcomes, and `2^N > L`. -/
+theorem random_state_not_held {Cell K T : Type*} [Fintype Cell] [Fintype K] [DecidableEq K]
+    [DecidableEq T] (L N : ℕ) (held ψ : K × Bool → ℂ) (χ : K → T) (e : Cell → K)
+    (b : Cell → Bool) (hL : P1.ring_cells Cell L)
+    (hout : P1.outcomes_at_positions
+      (fun s v => ∑ k ∈ univ.filter (fun k => χ k = s), ‖held (k, v)‖ ^ 2)
+      (fun x => χ (e x)) b)
+    (hχ : Condition.state_given ψ χ) (hdiff : Condition.all_differ ψ)
+    (hrand : Condition.random_state (fun k v => ‖ψ (k, v)‖ ^ 2))
+    (hK : Condition.card_outcomes K N) (habove : Condition.pos ((2 : ℝ) ^ N - (L : ℝ))) :
+    held ≠ ψ := by
+  classical
+  intro hheld
+  have hlt : L < 2 ^ N := by
+    have h : (L : ℝ) < (2 : ℝ) ^ N := sub_pos.1 habove
+    exact_mod_cast h
+  obtain ⟨-, h2⟩ := outcomes_missing L N held ψ χ e b hL hout hχ hdiff hK
+  have h0 : (univ.filter (fun ω => held ω = 0)).card = 0 := by
+    rw [card_eq_zero, filter_eq_empty_iff]
+    rintro ⟨k, v⟩ - hz
+    have hp : 0 < ‖ψ (k, v)‖ ^ 2 := hrand k v
+    rw [← hheld, hz, norm_zero] at hp
+    norm_num at hp
+  rw [h0, add_zero] at h2
+  omega
+
+/-- **The overlap is at most one less what the lightest outcomes carry** (Sec. IV.A: "under which
+the lightest fraction `f` of the outcomes carries the probability `f + (1 − f) ln(1 − f)`" and
+"so the overlap is at most"; Appendix A: "Under the Porter–Thomas distribution the lightest
+fraction `f` of the outcomes carries the probability `f + (1 − f) ln(1 − f)`, so the overlap
+with the random state is at most").  On the premises and conditions of `overlap_bound`, with
+`ψ` a state too, its probabilities `|ψ_ω|²` summing to one (`hψ`).  A set `Q` of lightest
+outcomes of `ψ` is one in which each probability is at most each probability outside it.  The
+statement: there is such a set `Q` of `|K × Bool| − L` outcomes (`Pairing.exists_lightest`), and
+the squared overlap of what the register holds with `ψ` is at most `1 − ∑_{ω ∈ Q} |ψ_ω|²`.
+Where `L ≥ |K × Bool|` the set is empty and the bound is one.  `overlap_bound` bounds the overlap
+by what `ψ` gives a set `S` of at most `L` outcomes, and `Pairing.sum_le_sub_lightest` bounds
+that.  Any two sets of lightest outcomes of one size carry the same weight, so with
+`Pairing.lightest_sum_eq` the bound follows for every such set; the statement gives it for one.
+Where the other qubits have `2^{N−1}` joint outcomes, `|K × Bool| = 2^N`, and the set
+has `2^N − L` outcomes.  The statement does not say what the lightest outcomes carry: the
+Porter–Thomas formula `f + (1 − f) ln(1 − f)` is cited in the paper and not derived here, and
+`Numerics.porter_thomas_bound` takes it for its figures.  Sources:
+Postulate 1's bits as the possible outcomes, for the last qubit's conditioned outcomes, and no
+ring with more than `L` cells; the conditions: `χ` stands for the conditional states of `ψ`,
+they all differ, and `held` and `ψ` are states, their probabilities summing to one. -/
+theorem overlap_lightest {Cell K T : Type*} [Fintype Cell] [Fintype K] [DecidableEq K]
+    [DecidableEq T] (L : ℕ) (held ψ : K × Bool → ℂ) (χ : K → T) (e : Cell → K)
+    (b : Cell → Bool) (hL : P1.ring_cells Cell L)
+    (hout : P1.outcomes_at_positions
+      (fun s v => ∑ k ∈ univ.filter (fun k => χ k = s), ‖held (k, v)‖ ^ 2)
+      (fun x => χ (e x)) b)
+    (hχ : Condition.state_given ψ χ) (hdiff : Condition.all_differ ψ)
+    (hnorm : Condition.normalized held) (hψ : Condition.normalized ψ) :
+    ∃ Q : Finset (K × Bool), Q.card = Fintype.card (K × Bool) - L ∧
+      (∀ ω ∈ Q, ∀ ω' ∉ Q, ‖ψ ω‖ ^ 2 ≤ ‖ψ ω'‖ ^ 2) ∧
+      ‖∑ ω, (starRingEnd ℂ) (ψ ω) * held ω‖ ^ 2 ≤ 1 - ∑ ω ∈ Q, ‖ψ ω‖ ^ 2 := by
+  obtain ⟨Q, hQc, hQ⟩ := Pairing.exists_lightest (fun ω => ‖ψ ω‖ ^ 2) _ (Nat.sub_le _ L)
+  refine ⟨Q, hQc, hQ, ?_⟩
+  obtain ⟨S, hS, -, hov⟩ := overlap_bound L held ψ χ e b hL hout hχ hdiff hnorm
+  have hSu := S.card_le_univ
+  have h := Pairing.sum_le_sub_lightest (fun ω => ‖ψ ω‖ ^ 2) (fun ω => sq_nonneg _) S Q hQ
+    (by omega)
+  have hψ' : ∑ ω, ‖ψ ω‖ ^ 2 = 1 := hψ
+  rw [hψ'] at h
+  exact hov.trans h
+
 /-- **The return above the ceiling, and where the register holds the state** (Sec. IV.A: "A
 circuit acts on what the register holds as it acts on any state, an input of Sec. III, so the
 state returns with at most that fraction of the gate fidelity"; "In quantum mechanics the state
@@ -2854,10 +4282,11 @@ error with the probability `F`, the gate fidelity, so the test returns the initi
 the probability `ret = F |⟨init|V held⟩|²` (`hgates`).  The overlap of `V held` with the initial
 state is the overlap of `held` with `ψ`.  The first part: where every joint outcome has a
 conditional state of its own in `ψ`, as in a random state, `ret` is at most `F` times the
-probability that `ψ` gives a set `S` of at most `L` outcomes (`overlap_bound`), which is `0.12`
-at `210` qubits (`Numerics.porter_thomas_bound`).  The second part: where the register holds the
-state `ψ` itself and the initial state is a state, the test returns with the probability `F`, as
-in quantum mechanics.  Whether the register holds `ψ` the statement does not say: the premise
+probability that `ψ` gives a set `S` of at most `L` outcomes (`overlap_bound`), which is at most
+`0.13` at `210` qubits (`Numerics.porter_thomas_bound`).  The second part: where the register
+holds the state `ψ` itself and the initial state is a state, the test returns with the
+probability `F`, as in quantum mechanics.  Whether the register holds `ψ` the statement does not
+say: the premise
 `hout`, Postulate 1's possible outcomes for the last qubit's conditioned outcomes, with the
 conditional states those of `ψ`, allows it wherever the string has room for them
 (`Conditional.room_holds`), and where the conditional states all differ it allows it only for a
@@ -2903,7 +4332,8 @@ the stress tensor on null vectors alone, where the term vanishes
 (`Einstein.quad_add_smul_eta_of_null`), so the step holds for the new stress tensor as it holds
 for the old one: no such term fixes `Λ`, which the equations leave free
 (`Einstein.any_constant_model`) and the rings fix (`deSitter_horizon`).  Sources: Jacobson's step
-at every point (`Derived`, `jacobson_step`). -/
+at every point (`Derived`, `jacobson_step`).  It takes the register, the structure `Horizon`, which
+carries Postulate 2's clauses on incidence. -/
 theorem vacuum_energy_unseen {H : Horizon L} (R : Reg) (η : H.Cell → H.Loop → ℝ)
     (M : Einstein.Spacetime) (c : ℝ) (hcl : Derived.clausius H R η M) :
     Derived.clausius H R η
@@ -2919,8 +4349,8 @@ theorem vacuum_energy_unseen {H : Horizon L} (R : Reg) (η : H.Cell → H.Loop �
 (Lambda) would carry `s ln 2` in place of `ln 2`, so only a change in `s` could change `GΛ`").
 With the entropy `s` times one bit for each ring, the count's density is `sη`, and Jacobson's `G`
 for that density (`hJ`) with the constant `Λ = 3/R_Λ²` gives `G = c³ℓ_c²/(πℏ s ln 2)` and
-`GΛ = 12πc³/(ℏL² s ln 2)`.  Sources: Jacobson's step for any density, and the constant
-(`Derived`); the condition `s > 0`. -/
+`GΛ = 12πc³/(ℏL² s ln 2)`; the cell and `L` follow (`cell_and_L_bits`).  Sources: Jacobson's
+step for any density, and the constant (`Derived`); the condition `s > 0`. -/
 theorem G_Lambda_bits (R : Reg) (G Λ s : ℝ) (hs : Condition.pos s)
     (hJ : Derived.jacobson_G_density R G (s * R.η)) (hdS : Derived.deSitter_horizon R G Λ) :
     G = R.c ^ 3 * R.ℓc ^ 2 / (R.pi * R.ℏ * (s * R.ln2)) ∧
@@ -2938,6 +4368,44 @@ theorem G_Lambda_bits (R : Reg) (G Λ s : ℝ) (hs : Condition.pos s)
   unfold Reg.RL
   field_simp
   ring
+
+/-- **The cell and `L` with `s` bits per ring** (Sec. V: "With `s` bits of entropy per ring in
+place of one, Eq. (cell) carries `s ln 2` and `log₂L` falls by `½ log₂ s`"; Appendix A: "With `s`
+bits of entropy per ring, `ℓ_c = √(π s ln 2) ℓ_P` and `L = L_cos/√s`").  On the hypotheses of
+`G_Lambda_bits`, which gives `G = c³ℓ_c²/(πℏ s ln 2)` and `GΛ = 12πc³/(ℏL² s ln 2)`.  The first
+part: `ℓ_c = √(π s ln 2) ℓ_P`, with the Planck length `ℓ_P = √(ℏG/c³)` (`Reg.ℓP`).  The second:
+`L = √(12πc³/(ℏGΛ ln 2))/√s`, the value at one bit over `√s`.  The third: `log₂L`, written
+`ln L/ln 2` with the chain's `ln 2`, is the value at one bit less `½ log₂ s`.  `G > 0` and
+`Λ > 0` follow from the hypotheses.  The value at one bit is written in `G` and `Λ` of the
+register with `s` bits; the statement does not compare two registers, nor give the figure
+`L_cos` or the range of `s`, which `Numerics.ceiling_entropy_range` certifies.  Sources:
+Jacobson's step for any density, and the constant (`Derived`); the condition `s > 0`. -/
+theorem cell_and_L_bits (R : Reg) (G Λ s : ℝ) (hs : Condition.pos s)
+    (hJ : Derived.jacobson_G_density R G (s * R.η)) (hdS : Derived.deSitter_horizon R G Λ) :
+    R.ℓc = Real.sqrt (R.pi * s * R.ln2) * R.ℓP G ∧
+    R.L = Real.sqrt (12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2)) / Real.sqrt s ∧
+    Real.log R.L / R.ln2 =
+      Real.log (Real.sqrt (12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2))) / R.ln2
+        - 1 / 2 * (Real.log s / R.ln2) := by
+  reg_facts R
+  have hs' : (0 : ℝ) < s := hs
+  obtain ⟨hG, hGΛ⟩ := G_Lambda_bits R G Λ s hs hJ hdS
+  have hGp : 0 < G := by rw [hG]; positivity
+  have hΛ : 0 < Λ := by rw [(R.deSitter G Λ).1 hdS]; have := R.RL_pos; positivity
+  have hX : 0 < 12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2) := by positivity
+  have hL2 : R.L ^ 2 = 12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2) / s := by
+    have h := hGΛ
+    field_simp at h ⊢
+    linarith
+  have hLeq : R.L = Real.sqrt (12 * R.pi * R.c ^ 3 / (R.ℏ * G * Λ * R.ln2)) / Real.sqrt s := by
+    rw [← Real.sqrt_div' _ hs'.le, ← hL2, Real.sqrt_sq R.L_pos.le]
+  refine ⟨?_, hLeq, ?_⟩
+  · have hsq : R.ℓc ^ 2 = R.pi * s * R.ln2 * (R.ℏ * G / R.c ^ 3) := by
+      rw [hG]; field_simp
+    rw [Reg.ℓP, ← Real.sqrt_mul (by positivity), ← hsq, Real.sqrt_sq R.ℓc_pos.le]
+  · rw [hLeq, Real.log_div (Real.sqrt_pos.2 hX).ne' (Real.sqrt_pos.2 hs').ne',
+      Real.log_sqrt hs'.le]
+    ring
 
 /-- **The frame of the law** (Sec. IV.C: "an Unruh temperature is that of a proper acceleration:
 the acceleration of an observer held at rest relative to the body, against local free fall.  In
@@ -3021,8 +4489,9 @@ field with the pull of Eq. (law), `a − c²r/R_Λ²`, the pull less the push, i
 of the solution, and it is positive, toward the mass, at every radius inside the radius
 `r_z³ = GMR_Λ²/c²` at which the push would balance Newton's pull (`zero_gravity`): the push meets
 the pull of Eq. (law) only beyond `r_z`, which is `1.1` Mpc for a galaxy of `10¹² M☉`
-(`Numerics.zero_gravity_radius`).  Sources: the law, `G` and the constant (`Derived`); the
-conditions `M > 0`, `r > 0`. -/
+(`Numerics.zero_gravity_radius`); where `h ≤ 1/2` at `r_z`, the pull there and beyond is that of
+Eq. (deep) (`pull_at_balance`, `pull_beyond_balance`).  Sources: the law, `G` and the constant
+(`Derived`); the conditions `M > 0`, `r > 0`. -/
 theorem pull_and_push (R : Reg) (G M Λ r a : ℝ) (hM : Condition.pos M) (hr : Condition.pos r)
     (hJ : Derived.jacobson_G R G) (hdS : Derived.deSitter_horizon R G Λ)
     (hlaw : Derived.galactic_law R a (G * M / r ^ 2)) :
@@ -3076,7 +4545,8 @@ theorem simple_interpolation (R : Reg) (a gN : ℝ) (hgN : Condition.pos gN)
 
 end Register.Main
 
-#premises Register.Main.count Register.Main.horizon_entropy Register.Main.jacobson_step
+#premises Register.Main.count Register.Main.symmetry_of_space Register.Main.horizon_entropy
+  Register.Main.jacobson_step
   Register.Main.jacobson_G_density
   Register.Main.jacobson_G
   Register.Main.jacobson_G_exact Register.Main.G_leading_order
@@ -3085,38 +4555,54 @@ end Register.Main
   Register.Main.entropy_removed_leading_order
   Register.Main.G_Lambda Register.Main.vacuum_density Register.Main.komar_misner_sharp
   Register.Main.black_hole_quarter Register.Main.string_energy Register.Main.vacuum_share
-  Register.Main.horizon_quarter Register.Main.temperature_floor Register.Main.equation_of_state
-  Register.Main.ceiling Register.Main.einstein
+  Register.Main.horizon_quarter Register.Main.temperature_floor Register.Main.temperature_near_body
+  Register.Main.equation_of_state
+  Register.Main.ceiling Register.Main.ceiling_from_G_Lambda Register.Main.einstein
   Register.Main.matter_geodesic Register.Main.light_rays Register.Main.rotation_curve
   Register.Main.schwarzschild_deSitter Register.Main.lambda_with_mass Register.Main.horizon_drawn_in
+  Register.Main.black_hole_circle
   Register.Main.register_in_band
   Register.Main.register_finite Register.Main.register_even Register.Main.ring_through_two_cells
-  Register.Main.projective_plane Register.Main.rings_cross_horizon
+  Register.Main.projective_plane Register.Main.plane_symmetries Register.Main.rings_cross_horizon
   Register.Main.opposite_halfway Register.Main.string_one_bit
-  Register.Main.share_of_bits Register.Main.area_in_cells Register.Main.L_from_horizon
+  Register.Main.area_in_cells Register.Main.L_from_horizon
   Register.Main.temperature_in_cells Register.Main.newton_in_cells Register.Main.quarter_any_count
   Register.Main.G_mul_eta Register.Main.komar_mass
   Register.Main.ceiling_in_step Register.Main.ceiling_logical Register.Main.one_cell_block
   Register.Main.coding_step Register.Main.repetition_code Register.Main.line_code
   Register.Main.massive_horizon Register.Main.black_hole_horizon
-  Register.Main.temperature_led Register.Main.carriers_share Register.Main.share_amplitude
+  Register.Main.temperature_led Register.Main.carriers_share Register.Main.share_at_pull
+  Register.Main.newton_on_solution Register.Main.share_on_solution Register.Main.share_amplitude
   Register.Main.share_leading_order Register.Main.fill_fraction
   Register.Main.carriers_exact Register.Main.phase_under_tick Register.Main.slip_against_body
   Register.Main.phase_against_body
   Register.Main.carriers_leading_order
   Register.Main.galactic_law Register.Main.law_bounds Register.Main.law_whole_bits
-  Register.Main.near_limit Register.Main.deep_limit
-  Register.Main.tully_fisher Register.Main.classical_share Register.Main.scale_mean
+  Register.Main.near_limit Register.Main.carriers_near Register.Main.departure_falls
+  Register.Main.departure_inward Register.Main.deep_limit
+  Register.Main.tully_fisher Register.Main.tully_fisher_bound Register.Main.tully_fisher_limit
+  Register.Main.classical_share Register.Main.classical_share_far
+  Register.Main.scale_mean
   Register.Main.scale
-  Register.Main.push Register.Main.zero_gravity Register.Main.hubble Register.Main.G_drift
-  Register.Main.constants_in_time Register.Main.lambda_rate Register.Main.w_bound
+  Register.Main.push Register.Main.zero_gravity Register.Main.horizon_limit_ratio
+  Register.Main.pull_at_balance Register.Main.pull_beyond_balance
+  Register.Main.hubble Register.Main.G_drift
+  Register.Main.constants_in_time Register.Main.G_constant_iff Register.Main.lambda_rate
+  Register.Main.density_rate Register.Main.w_bound
   Register.Main.gibbs Register.Main.sphere_strings
-  Register.Main.observer_count Register.Main.observer_rings
+  Register.Main.observer_count Register.Main.observer_rings Register.Main.sphere_entropy
   Register.Main.sphere_areal_radius
   Register.Main.first_law_extended Register.Main.block_fraction Register.Main.surface_code
-  Register.Main.ring_one_string Register.Main.lap Register.Main.two_senses
-  Register.Main.sense_of_state Register.Main.free_tick_hidden Register.Main.bit_kept
+  Register.Main.ring_one_string Register.Main.lap Register.Main.bits_move Register.Main.cell_reads
+  Register.Main.state_in_step Register.Main.no_first_cell
+  Register.Main.no_count_from_cell Register.Main.numbering_start
+  Register.Main.two_senses
+  Register.Main.no_law_fixes_sense Register.Main.free_tick_hidden Register.Main.free_tick_factor
+  Register.Main.bit_kept
   Register.Main.joint_frequency Register.Main.product_state Register.Main.strings_in_step
-  Register.Main.overlap_bound Register.Main.return_bound Register.Main.vacuum_energy_unseen
-  Register.Main.G_Lambda_bits Register.Main.frame_of_law Register.Main.pull_and_push
+  Register.Main.overlap_bound Register.Main.outcomes_missing Register.Main.random_state_not_held
+  Register.Main.overlap_lightest
+  Register.Main.return_bound Register.Main.vacuum_energy_unseen
+  Register.Main.G_Lambda_bits Register.Main.cell_and_L_bits
+  Register.Main.frame_of_law Register.Main.pull_and_push
   Register.Main.simple_interpolation

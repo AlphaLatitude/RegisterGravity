@@ -31,6 +31,9 @@ conditional state is `stabState` times a sign that its two bits share (`stabStat
 * `card_product_states_le_one`: "In a product state each string has one conditional state to
   hold, on all its cells".  The factor of a qubit of a product state is the qubit's own
   amplitude, whatever the earlier qubits read.
+* `product_all_occur`: "a product state of `N` qubits, each in a superposition, is such a
+  state".  Every joint outcome of the other qubits occurs with either bit of the last qubit, the
+  condition that `Main.ceiling_in_step` takes.
 * `clusterSign`, `clusterSign_eq`: the cluster state of a graph on the qubits.  Each qubit starts
   in the equal superposition of its two bits, and a controlled-`Z` gate on each pair of neighbors
   changes the sign of the amplitude where both read `−1`.  Its amplitude at `x` is `2^{−N/2}` times
@@ -112,6 +115,26 @@ theorem card_product_states_le_one {α : Type*} [DecidableEq α] (a : Fin N → 
     show a k (Function.update x k v k) = a k v
     rw [Function.update_self]
   exact (card_le_card hsub).trans (card_singleton _).le
+
+/-- **A product state of superposed qubits is a state in which every joint outcome occurs**
+(Sec. IV.A: "a product state of `N` qubits, each in a superposition, is such a state: its last
+string needs the same `2^{N−1}` blocks of two cells to show them").  The product state of `n + 1`
+qubits has at the reading `x` the amplitude `∏ k, a k (x k)`, the product of the qubits' own
+amplitudes, as in `card_product_states_le_one`.  Each qubit is in a superposition, both of its
+amplitudes nonzero (`ha`), so every reading has a nonzero amplitude.  At the joint outcome
+`k : Fin n → Bool` of the other qubits and the bit `v` of the last qubit, the reading
+`Fin.snoc k v`, the weight `‖∏ j, a j (Fin.snoc k v j)‖ ^ 2`, a probability where the state is
+normalized, is therefore positive: the content of
+`Condition.random_state (fun k v => ‖∏ j, a j (Fin.snoc k v j)‖ ^ 2)`, unfolded, the form in
+which `Main.ceiling_in_step` takes it at `N = n + 1`.  So the condition of
+`Main.ceiling_in_step` holds for a product state of superposed qubits.  The statement does not
+take the state to be normalized, which the positivity does not need. -/
+theorem product_all_occur {n : ℕ} (a : Fin (n + 1) → Bool → ℂ) (ha : ∀ k v, a k v ≠ 0) :
+    ∀ (k : Fin n → Bool) (v : Bool),
+      0 < ‖∏ j, a j (Fin.snoc (α := fun _ => Bool) k v j)‖ ^ 2 := by
+  intro k v
+  exact pow_pos (norm_pos_iff.2
+    (Finset.prod_ne_zero_iff.2 fun j _ => ha j (Fin.snoc (α := fun _ => Bool) k v j))) 2
 
 /-- the product of the bits of the neighbors of the qubit `k` among the earlier qubits; `adj j k`
 says that the qubits `j < k` are neighbors -/

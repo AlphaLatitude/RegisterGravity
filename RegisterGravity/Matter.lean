@@ -28,15 +28,15 @@ condition gave it for a share larger than `u` (`Sources.Condition.same_scale`).
 * `Reg.matter`, `Reg.matter_eq`: the matter a string holds on average is its mean energy less its
   heat.
 * `Reg.ownMatter`: the matter that a string holds on average apart from a body of mass `M`, the
-  mean matter less the body's part of that mean, `u − Mc²/R_hor`.
+  mean matter less the body's part of that mean, `u − Mc²/R`, with `R = L²/4 − L/2 + 1` the
+  register's number of largest rings.
 * `Reg.radii_agree`: "For `r ≪ R_Λ` the two agree" (Sec. II).  In the solution without a mass the
   proper distance from the observer along a radial line lies between the areal radius `r` and
   `r/√(1 − r²/R_Λ²)`.
-* `Qubit.entropy_lt_of_energies_ne`: Sec. II, "the string holds one bit, `k_B ln 2`, the most a
-  qubit holds".  A qubit whose two states have different energies holds less than one bit in its
-  thermal state.  The paper's -6-38-75 stated this in Sec. IV.C, where it read "The two senses
-  have the same energy (Sec. II), and making them differ would take from each string part of the
-  bit"; the -6-38-76 states the direct form only, in Sec. II.
+* `Qubit.entropy_lt_of_energies_ne`: two configurations of different energies hold less than one
+  bit in their thermal state.  Sec. II gives a free string's two senses one energy, so that the
+  string holds one bit; this theorem shows what the equal energies do.  The paper's -6-38-75
+  stated a form of it in Sec. IV.C; the present paper states the direct form only, in Sec. II.
 * `Reg.split_not_stringwise`: "The split is of the strings' energy as a whole, not string by
   string" (Sec. IV.E).  A string of energy `E` has the heat `k_BT_dS ln 2` of its one bit, so what
   it holds beyond its heat is `E − k_BT_dS ln 2`.  That is the fraction `1 − ln 2` of `E` only for
@@ -58,19 +58,23 @@ the bits of a string (`Sources.P1.string_matter_in_bits`). -/
 noncomputable def matter (εs : ℝ) : ℝ := (1 - R.ln2) * εs
 
 /-- **A string's own matter about a body** (Sec. IV.C): the matter that a string holds on average
-apart from a body of mass `M`, `u − Mc²/R_hor`.  The mean `u = (1 − ln 2)ε_s` (`matter`) is over
+apart from a body of mass `M`, `u − Mc²/R`.  The mean `u = (1 − ln 2)ε_s` (`matter`) is over
 all the strings, and it counts the body's matter with all other matter: the strings hold
-`R_hor u` of matter in all, with `R_hor = L²/4` their number to leading order in `1/L`, and the
-body's energy `Mc²` is the part `Mc²/R_hor` of the mean.  Apart from the body's energy the
+`Ru` of matter in all, with `R = L²/4 − L/2 + 1` their number, one string on each largest ring of
+the register (Eq. (counts), `Bridge.counts_exact`), and the body's energy `Mc²` is the part
+`Mc²/R` of the mean.  The count is exact: nothing in the definition is at leading order.  Apart from
+the body's energy the
 strings of a sphere about the body are like all other strings, so they hold on average the mean
 less that part.  The count of bits sets this own matter, with the body's mean share, on all the
 bits of a string (`Sources.P1.string_matter_in_bits`).  The body's part is the fraction
-`Mc²/(R_hor u)` of `u`, the body's fraction of all the matter inside the horizon, `4.0×10⁻¹²`
-for `10¹¹M_⊙` (`Numerics.body_fraction`).  The paper neglects it and takes the own matter as
+`Mc²/(Ru)` of `u`, the body's fraction of all the matter inside the horizon, `4.0×10⁻¹²`
+for `10¹¹M_⊙` (`Numerics.body_fraction`, which counts the strings as `L²/4`, a relative change of
+order `2/L` in that number).  The paper neglects it and takes the own matter as
 `u`, in the step `Sources.Approx.share_amplitude`, whose error `Main.share_leading_order` and
 `Main.law_whole_bits` bound.
 Sec. IV.C: "Apart from the body's energy they are like all other strings, so they also hold matter of their own: `u` per string on average, less the body's part of that average."  "That part is the body's fraction of all the matter inside the horizon, `4×10⁻¹²` for `10¹¹M_⊙`, and we neglect it." -/
-noncomputable def ownMatter (εs M : ℝ) : ℝ := R.matter εs - M * R.c ^ 2 / R.Rhor
+noncomputable def ownMatter (εs M : ℝ) : ℝ :=
+  R.matter εs - M * R.c ^ 2 / (R.L ^ 2 / 4 - R.L / 2 + 1)
 
 /-- the matter a string holds on average is its mean energy less its heat -/
 theorem matter_eq (εs : ℝ) : R.matter εs = εs - R.ln2 * εs := by
@@ -127,28 +131,27 @@ end Reg
 
 namespace Qubit
 
-/-- **Unequal energies would take part of the bit** (Sec. II: "the string holds one bit, `k_B ln 2`,
-the most a qubit holds").  The paper's -6-38-75 stated this in Sec. IV.C, where it read "The two
-senses have the same energy (Sec. II), and making them differ would take from each string part of
-the bit"; the -6-38-76 states the direct form only, that a string whose two senses have one energy
-holds one bit.  A qubit
-whose two states have different energies, at an inverse temperature `β ≠ 0`, has a thermal weight
-other than `1/2` on each, and its entropy is below `ln 2`, one bit. -/
-theorem entropy_lt_of_energies_ne (β E₁ E₂ : ℝ) (hβ : β ≠ 0) (hE : E₁ ≠ E₂) :
-    weight β E₁ E₂ ≠ 1 / 2 ∧ entropy (weight β E₁ E₂) < Real.log 2 := by
-  have h1 := Real.exp_pos (-(β * E₁))
-  have h2 := Real.exp_pos (-(β * E₂))
-  have hne : weight β E₁ E₂ ≠ 1 / 2 := by
-    unfold weight
+/-- **Unequal energies would take part of the bit.**  Two configurations of different energies,
+`E true ≠ E false`, at an inverse temperature `β ≠ 0`, have Gibbs weights other than `1/2`, and the
+binary entropy of the weight is below `ln 2`, one bit.  A free string's two senses have one energy
+(`Qubit.Tick.energy_eq`), so they hold one bit (`Main.string_one_bit`); this theorem shows that
+the equal energies are what gives the whole bit.  The paper's -6-38-75 stated a form of it in Sec.
+IV.C; the present paper states the direct form only, in Sec. II. -/
+theorem entropy_lt_of_energies_ne (β : ℝ) (E : Bool → ℝ) (hβ : β ≠ 0) (hE : E true ≠ E false) :
+    Entropy.gibbs E β true ≠ 1 / 2 ∧ Real.binEntropy (Entropy.gibbs E β true) < Real.log 2 := by
+  have h1 := Real.exp_pos (-β * E true)
+  have h2 := Real.exp_pos (-β * E false)
+  have hne : Entropy.gibbs E β true ≠ 1 / 2 := by
+    unfold Entropy.gibbs
+    rw [Fintype.sum_bool]
     intro h
     rw [div_eq_iff (by positivity)] at h
-    have he : Real.exp (-(β * E₁)) = Real.exp (-(β * E₂)) := by linarith
-    have hmul : β * E₁ = β * E₂ := by
+    have he : Real.exp (-β * E true) = Real.exp (-β * E false) := by linarith
+    have hmul : β * E true = β * E false := by
       have := Real.exp_injective he
       linarith
     exact hE (mul_left_cancel₀ hβ hmul)
   refine ⟨hne, ?_⟩
-  unfold entropy
   rw [Real.binEntropy_lt_log_two]
   rwa [← one_div]
 
